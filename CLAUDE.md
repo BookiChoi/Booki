@@ -1,0 +1,149 @@
+# CLAUDE.md
+
+Personal portfolio site for Booki Choi, built with Astro. The site shows data analysis projects and how I think about data (I am a former frontend developer moving into BA/DA).
+
+Repo: `booki`. The custom domain is not decided yet; `<domain>` below is a placeholder.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm install` | Install dependencies (Node `>=22.23.4`) |
+| `pnpm dev` | Dev server (`astro dev`) |
+| `pnpm build` | Production build to `dist/` (`astro build`) |
+| `pnpm preview` | Serve the built site locally (`astro preview`) |
+
+Agents start the dev server in the background: `pnpm astro dev --background` (see `AGENTS.md`).
+
+## Repo structure
+
+Exists now:
+
+- `src/pages/index.astro`: still the Astro starter page
+- `public/fonts/`: ES Allianz files
+- `docs/design/`: `design.md` (spec), `tokens.css` (token draft), `animation-reference.md`, and the stills in `design-stills/` and `animation-reference-stills/`
+- `astro.config.mjs`, `tsconfig.json`, `package.json`, `AGENTS.md`
+
+Planned, create when first needed:
+
+- `src/styles/tokens.css`: the tokens the site uses, copied from `docs/design/tokens.css`. Once it exists, it is the source of truth.
+- `src/lib/canvas/`: shared canvas runtime
+- `src/figures/`: one file per figure
+- `.github/workflows/deploy.yml`: GitHub Pages deploy
+
+## Working agreement
+
+- **Language.** Explanations to me are in Korean. Site copy, code, code comments and commit messages are in English.
+- **Explain decisions, not basics.** I know JS/TS/React. Tell me what you chose and why, plus the alternative you rejected when it matters.
+- **Whole files.** When you add or change a file, give the whole file with its repo path. No scattered snippets.
+- **Ask briefly when unsure.** If something is ambiguous or conflicts with the design, ask one short question with your recommendation instead of guessing.
+- **Git.** I work alone. Commit straight to `main`; no branches or PRs. Small commits, imperative subject line.
+
+## Design is the source of truth
+
+- The design is a Figma file made by my older sister. **Do not change the design** (layout, colour, type, spacing, motion intent) without asking me first and giving a reason.
+- Figma has no variables. Token values were extracted from the screens; see `docs/design/tokens.css` (copied to `src/styles/tokens.css` for the site) and `docs/design/design.md`.
+- Only a 1920×1080 desktop design exists. There is no mobile design (see Responsive).
+- Figma placement is rough in places (e.g. the 50px left / 33px right margins, the detail figure size). Margins are **symmetric**: content `--page-inset` (48px) and header chrome `--chrome-inset` (24px) on both sides. Use the token scale, not raw Figma offsets.
+
+## Stack
+
+- Astro 7, TypeScript `strict` (`astro/tsconfigs/strict`), pnpm.
+- Styling: Astro scoped `<style>` in components + global design tokens as CSS custom properties. No Tailwind, no CSS-in-JS.
+- Content: Astro Content Collections + MDX (`@astrojs/mdx`), one entry per project.
+- Animations: Canvas 2D, written by hand. **No animation or chart libraries** (no GSAP, D3, Three.js, Chart.js, etc.).
+- Fonts: **ES Allianz only**, self-hosted in `public/fonts/` (the site loads only the woff2 files, as `/fonts/ESAllianz-*.woff2`), licensed for web use. Files we have: Regular (400), Italic, ExtraBold (800), ExtraBold Italic. Figma also uses Book and Medium, which we don't have: for now both map to Regular 400 via `--weight-book` / `--weight-medium`, with `font-synthesis: none`. If the files arrive, only those two tokens change. The Control Upright / Andale Mono labels in Figma are dropped.
+- Hosting: GitHub Pages, deployed by GitHub Actions on push to `main` (see Deploy).
+
+## Deploy
+
+Not set up yet: there is no workflow, and `astro.config.mjs` has no `site` or `base`.
+
+- `.github/workflows/deploy.yml` runs on push to `main`: install with pnpm, `pnpm build`, upload `dist/`, deploy to GitHub Pages. In the GitHub repo settings, the Pages source is "GitHub Actions".
+- Until the custom domain is live, the site is served from `/booki/`: set `site: 'https://bookichoi.github.io'` and `base: '/booki'` in `astro.config.mjs`. Internal links and `public/` asset URLs in components must include `import.meta.env.BASE_URL`.
+- Custom domain: TBD. Once decided, add `public/CNAME` with `<domain>`, set `site` to `https://<domain>` and remove `base`.
+
+## Tokens: no raw values
+
+- Colours, fonts, font sizes, tracking, spacing, layout widths and radii come **only** from CSS variables in `src/styles/tokens.css`. No hex codes, px font sizes or magic spacing numbers in components.
+- If a value you need has no token, propose adding one (name + value + where it comes from in Figma) instead of hard-coding it.
+- Canvas figures read colours from CSS variables via `getComputedStyle`, never hard-coded.
+
+## Pages
+
+| Route | Content | Theme |
+|---|---|---|
+| `/` | Landing hero ("Booki", white), then the project list on scroll: tilted project cards in a horizontal carousel on black, category label `( DATA )` on the right | light → dark list |
+| `/about` | About text (copy not written yet) | light |
+| `/projects/[slug]` | Hero: full-screen solid colour + big title, index `01` left, category `( BUSINESS )` right, colours differ per project. Then sections on black: text left, Canvas figure right | per-project hero, then **dark** |
+| `/skills` | On hold. Do not build until I say so. | — |
+
+- 4 projects (netflix, airbnb, yellow-cap, online-retail). Skeleton only for now: frontmatter + placeholder text, no real content yet. The number and kind of sections differ per project, so sections come from the MDX body, not a fixed template.
+- Project list carousel (`docs/design/design.md` §6): cards flow horizontally in an infinite loop; hovering a card pauses the flow and that card pops forward (2D `scale` + higher z-index); clicking a card opens its detail page. Each card has a slightly different tilt and they overlap. Keep the **flat, tilted-paper look**; no 3D (no perspective or rotateY). Card images per project are AI-generated (flat paper/poster look, no 3D render look). The category label on the right shows the hovered card's category. With reduced motion: no autoplay, horizontal scroll only.
+- Landing → list: when the list section passes half the viewport, the background fades white → black (`--surface-fade`, 500ms). Instant with reduced motion.
+- The 3D stacked-plates scene from the animation reference (`docs/design/animation-reference.md`) is **out of scope**.
+
+## Theming
+
+- Landing and About are light. The project list and project detail sections are dark (black bg, white text).
+- Per-project colours are switched with one attribute: `data-project="<slug>"` on the page root. It sets `--project-bg` / `--project-fg` (detail hero), `--project-accent` (section number, nav label; defaults to `--project-bg`) and `--project-label` (`( READ )`, lilac so far). Add a project theme in `src/styles/tokens.css`, not in components.
+
+## Custom cursor
+
+Spec: `docs/design/design.md` §5. Use token names, not hex values.
+
+- Dot: 25px. Colour by screen: landing, About, project list `--cursor-color` (#FF0000); detail hero `--project-fg`; detail sections (black) `--project-accent`.
+- Large display text ("Booki"): on hover the dot turns #000000, the whole text turns #FF3E21, and only the part under the dot shows #00C1DE. Implement the overlap with a cyan copy of the text on top, clipped by `clip-path: circle()` at the cursor position (`mix-blend-mode` can't produce exact colours). On the detail hero, no hover effect for now, just the cursor colour.
+- Small links and labels (`▲`, `( ABOUT )`, `( READ )`, category labels): only the text colour changes on hover (#FF3E21 on light pages, `--project-accent` on black pages). No three-colour effect.
+- Project list cards: no cursor effect; the card reacts instead.
+- `cursor: none` + one `position: fixed` element moved with `transform` in rAF. Disable on touch devices (`pointer: coarse`).
+
+## Responsive
+
+- No mobile design. Desktop layout is the reference; keep it fluid with the `vw`/`clamp()` type tokens.
+- Below the stack breakpoint (proposed 1024px, `src/styles/tokens.css`), the detail page stacks **text above figure**, figure full width. Reduce particle counts in figures by about half there.
+- Other pages: keep the same layout, just scaled. Ask me before inventing a mobile-specific layout.
+
+## Project detail page
+
+- Normal scroll. Text and figure scroll together; no pinning, no scroll snapping, no scroll-scrubbing.
+- Each section: number `001` + title, short body, `( READ )` label; figure on the right with a caption below.
+- Figure size/position in Figma is approximate. Implement as: the area right of the 486px text column, about 16:9, right edge aligned to the page inset (no overflow).
+- Caption format: `Fig. 0X Title. One or two sentences.` The caption is DOM text, not canvas text.
+
+## Canvas animation system
+
+Goal: **a new figure is one file.** The shared runtime handles everything that is not drawing.
+
+Shared runtime (`src/lib/canvas/`) handles:
+- One `requestAnimationFrame` loop shared by all figures on the page; time-based (`dt`), never frame-count based.
+- DPR scaling and resize (`ResizeObserver`), redraw on resize.
+- In-view trigger (`IntersectionObserver`, start at ≥40% visible). Pause when offscreen or when the tab is hidden. Replay from the start on re-entry.
+- `prefers-reduced-motion`: draw the final settled state once, no loop.
+- Phase timeline: `enter → build → event → settle → idle`. Build and event run once per entry; idle is a cheap, low-amplitude loop.
+- Easing helpers: easeOutCubic (enter/draw), easeInOutCubic (state moves), linear (drift). Stagger 30–60 ms. No overshoot or bounce.
+- Reading colour tokens from CSS variables.
+
+A figure file (`src/figures/<name>.ts`) only defines:
+- its phases and durations,
+- `setup(ctx, size, data)` and `draw(ctx, t, phase)` (or the equivalent the runtime defines),
+- an `ariaLabel` describing what the figure shows.
+
+Visual vocabulary (from `docs/design/animation-reference.md`): small dots (2–4px), 1px lines, dashed lines for pending, small uppercase labels. Monochrome ink + **one accent per figure**, used for meaning only (default: the project accent). Glow only on accent elements, sparingly.
+
+Accessibility and performance:
+- Every canvas has `role="img"` and an `aria-label`. HUD readouts and captions are DOM text.
+- Keep draw time under ~1 ms per frame on a mid-range laptop. No allocations in the hot loop.
+
+**Workflow for a new figure or page:** (1) one sentence on what it shows, (2) the phases, (3) the code. Wait for my OK after step 2 if the idea is new.
+
+## Copy tone
+
+Short and factual. No hype, no buzzwords, no exclamation marks. Numbers over adjectives.
+
+## Assumed (confirm before relying on)
+
+- Directory names (`src/styles/`, `src/lib/canvas/`, `src/figures/`) are proposals.
+- Stack breakpoint 1024px is a proposal.
+- Figure accent defaults to the project accent.
+- The font for small labels inside figures (the reference uses monospace) is not decided; default to ES Allianz via `--font-label`.

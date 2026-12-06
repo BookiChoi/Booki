@@ -1,0 +1,109 @@
+# Design spec (draft v0.3)
+
+출처: Figma "JagiGyebal (복사)", 페이지 `Page 4` 한 장 + 사용자 설명/스크린샷 (2026-12-06).
+Figma Variables 없음 → 값은 프레임 속성(get_design_context)이나 렌더 이미지 샘플링에서 가져옴.
+토큰: [tokens.css](tokens.css). 스크린샷: [design-stills/](design-stills/) (`u*` = 사용자 제공, 숫자 = Figma 렌더).
+
+> Figma MCP 무료 플랜 호출 한도 때문에 Frame 668(Airbnb), 673(Online retail), 675/676(디테일 3·4)은 직접 못 읽었음. 값이 `(?)`인 토큰은 확인 후 확정.
+
+## 1. 페이지 인벤토리 → 사이트 페이지 (v0.2에서 사용자 설명으로 정정)
+
+모든 프레임 1920×1080, 데스크톱 1종만.
+
+| 사이트 페이지 | Figma 프레임 | 내용 | 스틸 |
+|---|---|---|---|
+| **Landing** | 649 (기본), 651 (커서 hover 상태) | 흰 배경, 가운데 "Booki" ExtraBold. 빨간 점 = **커스텀 커서** (§5) | 01, 02, u1 |
+| **About** | 659 | 흰 배경, Medium 100px 긴 본문. **내용은 아직 없음** (현재 텍스트는 자리채움) | 03, u2 |
+| **Project list** | 663 | 검정 배경, 카드(파일)들이 기울어진 채로 가로 **캐러셀**. 예시 이미지는 흰 종이지만 실제로는 Netflix, NYC, Airbnb 등 프로젝트 카드. 우측 중앙 `( DATA )` 카테고리 라벨 | u3 |
+| **Project detail – 첫 화면 (hero)** | 667 Netflix, 668 Airbnb, 672 Yellow Cap, 673 Online retail | 풀스크린 단색 배경 + 큰 제목, 좌 인덱스 `01`, 우 카테고리 `( BUSINESS )`. **프로젝트마다 배경색/글자색 다름**. 커서 색 = 글자색 | 04, 05, u4 |
+| **Project detail – 섹션** | 669, 674, 675, 676 | 검정 배경. 좌측 텍스트(번호 `001`, 제목, 본문, `( READ )`), 우측 애니메이션 figure. **섹션 구성은 프로젝트마다 다름**. figure 크기/위치는 "이런 느낌" 수준의 대략 배치 (화면 밖으로 넘친 것도 의도 아님) | 06, 07, u5 |
+| Skills | 없음 | **보류** (사용자 결정) | – |
+| (참고) 스크린샷 7장 | 572:440–446 | 캔버스에 붙여둔 레퍼런스 | – |
+
+## 2. 색상
+
+| 토큰 | 값 | 용도 |
+|---|---|---|
+| `--color-white` | #ffffff | 라이트 페이지 배경 |
+| `--color-ink` | #151515 | 기본 글자색 ("Booki" 기본색 포함). 라벨의 #1e1e1e도 여기로 통합 |
+| `--color-cursor` | #FF0000 | 커서 기본색 |
+| `--color-hover-text` | #FF3E21 | 커서가 올라간 글자색 |
+| `--color-cursor-overlap` | #00C1DE | 검정 커서와 글자가 겹친 부분 |
+| `--color-black` | #000000 | 커서 hover 상태, 리스트/디테일 섹션 배경 |
+| `--color-netflix-red` | #f23232 | Netflix hero 배경, 섹션 악센트 |
+| `--color-lilac` | #ebb9f2 | Netflix hero 글자, 섹션 `( READ )` 라벨 |
+| `--color-airbnb-pink` | #ff385c | Airbnb 섹션 악센트 |
+| `--color-yellow` | #f2c634 | Yellow Cap hero 배경 |
+| `--color-panel-dark` | #0c0c0c | figure 패널 배경 (placeholder에서 샘플링) |
+
+**프로젝트 테마** (`[data-project]` 하나로 전환):
+- `--project-bg` / `--project-fg`: hero 배경/글자 (커서 색 = `--project-fg`)
+- `--project-accent`: 섹션의 번호·네비 라벨. Netflix에선 hero 배경색과 같음 → 기본값을 `--project-bg`로 두고 다를 때만 덮어씀.
+- `--project-label`: 섹션의 `( READ )`. 두 디테일 모두 lilac.
+
+figure 내부(그리드 8% white, dim 40% white)는 Figma에 없어서 animation-reference.md 값을 사용.
+
+## 3. 타이포그래피
+
+**폰트: ES Allianz 하나로 통일** (사용자 결정). 사용자가 올린 정식(non-TRIAL) 파일: **Regular 400, Italic 400, Extrabold 800, Extrabold Italic 800** (정적 폰트, otf/ttf/woff/woff2). 사이트에는 woff2만 사용 → `public/fonts/`에 복사해 둠.
+- Figma는 **Book**(섹션 본문)과 **Medium**(About 본문, 섹션 제목 `001`/"The answer first")도 쓰는데 이 두 파일은 없음.
+- **임시 매핑: Book → Regular 400, Medium → Regular 400.** 브라우저가 가짜 굵기를 만들지 않게 `font-synthesis: none` 권장. 파일을 구하면 `--weight-book`/`--weight-medium`만 바꾸면 됨. (사용자 확인 대기)
+- figure 안의 캔버스 모노 라벨(QUESTIONS WAITING 등)은 애니메이션 쪽 결정 사항이라 여기선 다루지 않음.
+
+| 토큰 | Figma | 사용처 | 굵기 | 자간 | 정규화 |
+|---|---|---|---|---|---|
+| `--text-display-xl` | 263.003px | 디테일 hero 제목 | ExtraBold | -6% (대문자 2줄 -8%) | 264, 13.75vw |
+| `--text-display-l` | 238.781px | 랜딩 "Booki" | ExtraBold | -4% | 240, 12.5vw |
+| `--text-h1` | 100px | About 본문, hero 인덱스 `01` | Medium / ExtraBold | -6% | 그대로 |
+| `--text-h2` | 50px | 섹션 번호 `001` + 제목 | Medium | -6% | 그대로 |
+| `--text-body` | 23px / lh 25px | 섹션 본문 | Book | -6% | 24px로 반올림 (1px 차) |
+| `--text-label` | 12px | 네비/카테고리/READ | Regular | +2%, uppercase | 그대로 |
+
+- 자간은 px → em으로 변환 (전부 -6% 근처라 일관됨).
+- span 단위 수동 커닝(NETFLIX, Booki)은 무시하고 폰트 기본 커닝 사용.
+- 디스플레이 크기는 `vw` 비례 + `clamp`.
+
+## 4. 간격 / 레이아웃
+
+- **좌우 대칭**으로 정리 (Figma 좌 50 / 우 33은 대략 배치였음, 사용자 확인). 콘텐츠 인셋 양쪽 48px(`--page-inset` = `--space-7`, 50에서 반올림), 상단 크롬(▲ 로고, `( ABOUT )`) 인셋 양쪽 24px(`--chrome-inset`, 23/33에서 정리). 로고 27px.
+- hero: 인덱스 좌측 세로 중앙, 카테고리 라벨 우측 세로 중앙, 제목 정중앙.
+- 섹션: 텍스트 컬럼 486px, 번호 y78 → 제목 y132 → 본문 y285 → READ y401. figure는 대략 배치라 수치 대신 "텍스트 컬럼 오른쪽 나머지 영역, 약 16:9, 오른쪽 여백은 페이지 인셋과 맞춤"으로 구현 제안.
+- 간격 스케일: 4px 기반 `--space-1..11` (4–160). Radius 없음, 그림자 없음.
+- 브레이크포인트: 모바일 디자인 없음. 섹션 세로 스택 전환점 1024px 제안.
+
+## 5. 커스텀 커서 (확정)
+
+색
+| 화면 | 커서 기본색 |
+|---|---|
+| 랜딩, About, 프로젝트 리스트 | #FF0000 (`--cursor-color`) |
+| 디테일 hero | 글자색 (`--project-fg`) — 사용자 지정 |
+| 디테일 섹션 (검정) | 프로젝트 악센트 (`--project-accent`) — 추천안 채택 |
+
+hover 효과 (사용자 설명 + 추천안 채택)
+- **큰 디스플레이 텍스트** ("Booki", 디테일 hero 제목): 커서가 #000000으로, 글자 전체 #FF3E21, 커서와 겹친 부분만 #00C1DE. 겹침은 시안색 복제 텍스트 + `clip-path: circle()`을 커서 위치로 갱신.
+  - 디테일 hero(색 배경)에선 검정/#FF3E21이 배경과 안 맞을 수 있어 일단 효과 없이 커서 색만 글자색. 필요하면 나중에.
+- **작은 링크/라벨** (`▲` 홈, `( ABOUT )`, `( READ )`, 카테고리 라벨): 3색 효과 없이 **글자색만 hover색으로**(라이트 페이지 #FF3E21, 검정 페이지 `--project-accent`). 작은 글자에선 겹침 효과가 거의 안 보이고 산만해서.
+- 프로젝트 리스트 카드: 커서 효과 없음, 카드 자체 반응(§6).
+
+구현
+- `cursor: none` + `position: fixed` 원 하나, `pointermove` → rAF로 `transform`만 갱신.
+- 터치 기기(`pointer: coarse`)에서는 커스텀 커서 끔.
+
+## 6. 프로젝트 리스트 캐러셀 (확정)
+
+- 카드들이 **자동으로 가로로 흐름** (무한 루프, `--carousel-speed`).
+- 마우스가 카드에 올라가면 **흐름 멈춤** + 해당 카드가 **앞으로 튀어나옴**: 2D `scale(--card-hover-lift)` + z-index 올림, `--card-hover-duration`. 3D 회전/원근 없음 — 레퍼런스(u3)의 평면적인 기울어진 종이 느낌 유지.
+- 카드 클릭 → 해당 프로젝트 디테일 페이지.
+- 카드는 각자 약간씩 다른 기울기, 서로 겹침 (u3 그대로).
+- **카드 이미지는 프로젝트별로 AI 생성** (Netflix, NYC/Airbnb, Yellow Cap, Online retail). 기준: u3처럼 흰 종이/포스터 느낌, 상단에 큰 타이포, 반투명 레이어, 평면 사진 질감. 3D 렌더 느낌 금지. 생성은 별도 작업.
+- `prefers-reduced-motion`이면 자동 흐름 끄고 가로 스크롤만.
+- 우측 카테고리 라벨(`( DATA )`)은 hover된 카드의 카테고리로 바뀌는 걸로 제안 (hover 없으면 숨김 또는 마지막 값).
+
+## 7. 화면 전환 (추천안 채택)
+
+- 랜딩(흰색) → 리스트(검정): 리스트 섹션이 화면 절반을 넘으면 배경을 `--surface-fade`(500ms)로 페이드. 커서 색은 그대로 #FF0000. reduced-motion이면 즉시 전환.
+
+## 8. 남은 질문
+
+1. Book / Medium 파일을 구할 수 있는지? 없으면 Regular로 대체 (현재 기본값).
