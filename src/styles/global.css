@@ -21,6 +21,10 @@ body {
   font-synthesis: none;
   letter-spacing: var(--tracking-display);
   line-height: var(--leading-tight);
+  /* Landing (white) <-> project list (black). */
+  transition:
+    background-color var(--surface-fade),
+    color var(--surface-fade);
 }
 
 h1,

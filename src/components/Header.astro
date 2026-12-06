@@ -39,6 +39,16 @@ const isAbout = Astro.url.pathname.startsWith(`${base}about`);
     pointer-events: none;
   }
 
+  /* Dark surfaces: no blend, plain token colour. Switch after the background has faded to black. */
+  :global([data-surface='dark']) header {
+    filter: none;
+    mix-blend-mode: normal;
+    transition-property: color, filter, mix-blend-mode;
+    transition-duration: 0s;
+    transition-delay: var(--surface-fade);
+    transition-behavior: allow-discrete;
+  }
+
   a {
     position: relative;
     pointer-events: auto;

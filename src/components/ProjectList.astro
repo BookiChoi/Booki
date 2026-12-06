@@ -1,0 +1,470 @@
+---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+
+const base = import.meta.env.BASE_URL;
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const TILTS = 5; // --card-tilt-1 to --card-tilt-5
+---
+
+<section class="project-list" aria-label="Projects">
+  <ul class="track">
+    {
+      projects.map(({ id, data }, index) => (
+        <li class="card" style={`--index: ${index}; --tilt: var(--card-tilt-${(index % TILTS) + 1})`}>
+          <a href={`${base}projects/${id}`} aria-label={data.title} draggable="false">
+            <Image
+              src={data.card}
+              alt=""
+              widths={[320, 480, 624, 936, 1247]}
+              sizes="33vw"
+              loading="eager"
+              draggable="false"
+            />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<script>
+  // Motion values from the old site (books.ts). Positions are in card intervals, lifts in px.
+  const SPRING = 70; // per-card spring: a slight overshoot
+  const DAMPING = 12;
+  const STAGGER = 60; // ms between two cards on the way in
+  const FRICTION = 4; // 1/s, after a drag
+  const INERTIA_STOP = 0.3; // intervals per s; below this the track snaps to a slot
+  const SNAP_SPRING = 60; // critically damped
+  const MAX_THROW = 12; // intervals per s
+  const IDLE = 3000; // ms without input before the drift starts
+  const DRIFT_EASE = 4; // 1/s, how fast the drift starts and stops
+  const WHEEL_END = 160; // ms without a wheel event before the track snaps
+  const WAVE_RADIUS = 1; // intervals
+  const DRAG_THRESHOLD = 5; // px before a press becomes a drag
+  const START = -0.246; // puts the first card where Figma 663 has it (centre at 118px)
+
+  const section = document.querySelector<HTMLElement>('.project-list')!;
+  const track = section.querySelector<HTMLElement>('.track')!;
+  const toCard = (element: HTMLElement) => ({
+    element,
+    link: element.querySelector('a')!,
+    image: element.querySelector('img')!,
+    shift: 0,
+    y: 0,
+    velocity: 0,
+    riseAt: 0,
+  });
+  const cards = [...track.querySelectorAll<HTMLElement>('.card')].map(toCard);
+  const projectCount = cards.length;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // rest: still, or drifting after IDLE. Drag and wheel set the offset from their events.
+  let mode: 'rest' | 'drag' | 'inertia' | 'wheel' | 'snap' = 'rest';
+  let offset = START;
+  let velocity = 0; // intervals per s
+  let snapTarget = START;
+  let lastInput = 0;
+
+  let interval = 1; // px
+  let count = cards.length; // cards in one loop
+  let leftEdge = 0; // a card centre left of this is off screen
+  let driftSpeed = 0; // intervals per s
+  let hoverLift = 0; // px
+  let waveLift = 0; // px
+  let below = 0; // px, from the resting place to under the section
+
+  const nearestSlot = (position: number) => Math.round(position - START) + START;
+
+  function snapTo(target: number) {
+    snapTarget = target;
+    mode = 'snap';
+  }
+
+  function measure() {
+    if (reducedMotion.matches) return;
+    const { offsetWidth: cardWidth, offsetHeight: cardHeight } = cards[0].element;
+    const tokens = getComputedStyle(track);
+    interval = track.getBoundingClientRect().width;
+    leftEdge = -cardWidth / 2 / interval;
+    driftSpeed = 1 / parseFloat(tokens.getPropertyValue('--carousel-speed'));
+    // ::before is the raised hover area, so its offset is --card-hover-lift in px.
+    hoverLift = -parseFloat(getComputedStyle(cards[0].link, '::before').translate.split(' ')[1]);
+    waveLift = hoverLift * parseFloat(tokens.getPropertyValue('--card-wave'));
+    below = (section.clientHeight + cardHeight) / 2;
+
+    // The loop must be longer than the screen plus one card, or cards would pop in and out.
+    // If the projects alone are too short for that, the whole set repeats.
+    const needed = Math.ceil((section.clientWidth + cardWidth) / interval);
+    count = Math.ceil(needed / projectCount) * projectCount;
+    while (cards.length < count) addCopy();
+    cards.forEach((card, index) => (card.element.hidden = index >= count));
+    if (!entered) sink();
+    place();
+  }
+
+  // A copy works with the mouse, but the keyboard and screen readers only get the original.
+  function addCopy() {
+    const element = cards[cards.length % projectCount].element.cloneNode(true) as HTMLElement;
+    const copy = toCard(element);
+    element.ariaHidden = 'true';
+    element.removeAttribute('data-raised');
+    element.style.setProperty('--index', String(cards.length));
+    element.style.setProperty('--shift', '0');
+    copy.link.tabIndex = -1;
+    copy.image.style.translate = '';
+    track.append(element);
+    cards.push(copy);
+  }
+
+  // A card that has left the screen on one side is moved to the other end of the loop.
+  function place() {
+    const turns = Math.floor(offset / count) * count;
+    offset -= turns;
+    snapTarget -= turns;
+    track.style.transform = `translate3d(${-offset * interval}px, 0, 0)`;
+    for (let index = 0; index < count; index++) {
+      const card = cards[index];
+      const shift = Math.ceil((leftEdge - index + offset) / count) * count;
+      if (shift === card.shift) continue;
+      card.shift = shift;
+      card.element.style.setProperty('--shift', String(shift));
+    }
+  }
+
+  // Enter: the cards wait below the screen, then rise one after another from the left.
+  let entered = false;
+
+  function sink() {
+    entered = false;
+    for (const card of cards) {
+      card.y = below;
+      card.velocity = 0;
+      card.riseAt = Infinity;
+      card.image.style.translate = `0 ${below}px`;
+    }
+  }
+
+  function rise() {
+    if (entered || reducedMotion.matches) return;
+    entered = true;
+    lastInput = performance.now();
+    cards.forEach((card, index) => {
+      const place = index + card.shift - Math.floor(offset + leftEdge);
+      card.riseAt = lastInput + Math.max(place, 0) * STAGGER;
+    });
+  }
+
+  let pointerX = 0; // px from the left of the section
+  let pointerOn = false; // the wave and hover follow the pointer
+
+  function moveTrack(time: number, dt: number, held: boolean) {
+    if (mode === 'drag') return;
+    if (mode === 'inertia') {
+      velocity *= Math.exp(-FRICTION * dt);
+      if (Math.abs(velocity) < INERTIA_STOP) snapTo(nearestSlot(offset));
+    } else if (mode === 'wheel') {
+      if (time - lastInput > WHEEL_END) snapTo(nearestSlot(offset));
+    } else if (mode === 'snap') {
+      velocity += ((snapTarget - offset) * SNAP_SPRING - velocity * 2 * Math.sqrt(SNAP_SPRING)) * dt;
+      if (Math.abs(snapTarget - offset) < 1e-3 && Math.abs(velocity) < 1e-2) {
+        offset = snapTarget;
+        velocity = 0;
+        mode = 'rest';
+      }
+    } else {
+      const drifting = !held && !press && time - lastInput > IDLE;
+      velocity += ((drifting ? driftSpeed : 0) - velocity) * (1 - Math.exp(-DRIFT_EASE * dt));
+    }
+    offset += velocity * dt;
+    place();
+  }
+
+  function moveCards(time: number, dt: number, raised: boolean[]) {
+    for (let index = 0; index < count; index++) {
+      const card = cards[index];
+      if (time < card.riseAt) continue;
+
+      let target = 0;
+      if (raised[index]) {
+        target = -hoverLift;
+      } else if (pointerOn) {
+        const distance = (index + card.shift - offset - pointerX / interval) / WAVE_RADIUS;
+        target = -waveLift * Math.exp(-distance * distance);
+      }
+      card.velocity += ((target - card.y) * SPRING - card.velocity * DAMPING) * dt;
+      card.y += card.velocity * dt;
+      card.image.style.translate = `0 ${card.y.toFixed(2)}px`;
+      card.element.toggleAttribute('data-raised', raised[index]);
+    }
+  }
+
+  let frame = 0;
+  let lastTime = 0;
+
+  function tick(time: number) {
+    frame = requestAnimationFrame(tick);
+    const dt = Math.min(Math.max(time - lastTime, 0), 50) / 1000;
+    lastTime = time;
+
+    const raised = cards.map(
+      ({ link }) => link.matches(':focus-visible') || (pointerOn && link.matches(':hover')),
+    );
+    moveTrack(time, dt, raised.includes(true));
+    moveCards(time, dt, raised);
+  }
+
+  // White landing -> black list, once the list covers half of the viewport.
+  new IntersectionObserver(
+    ([entry]) => {
+      if (entry.isIntersecting) {
+        document.documentElement.dataset.surface = 'dark';
+        rise();
+      } else {
+        delete document.documentElement.dataset.surface;
+      }
+    },
+    { rootMargin: '0px 0px -50% 0px' },
+  ).observe(section);
+
+  // Run only while the list is on screen. On the landing its top edge touches the viewport, hence the 1px.
+  let visible = false;
+  function toggle() {
+    cancelAnimationFrame(frame);
+    if (!visible || reducedMotion.matches) return;
+    lastTime = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+  new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.isIntersecting;
+      if (!visible && !reducedMotion.matches) sink();
+      toggle();
+    },
+    { rootMargin: '-1px 0px' },
+  ).observe(section);
+
+  reducedMotion.addEventListener('change', () => {
+    track.style.transform = '';
+    for (const card of cards) {
+      card.element.hidden = false;
+      card.element.removeAttribute('data-raised');
+      card.image.style.translate = '';
+    }
+    measure();
+    if (visible) rise();
+    toggle();
+  });
+  window.addEventListener('resize', measure);
+
+  // Drag.
+  let press: { id: number; startX: number; x: number; time: number } | null = null;
+  let dragged = false;
+
+  section.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    press = { id: event.pointerId, startX: event.clientX, x: event.clientX, time: event.timeStamp };
+    dragged = false;
+    velocity = 0;
+    if (mode !== 'rest') mode = 'drag'; // catch a moving track
+    lastInput = performance.now();
+  });
+
+  section.addEventListener('pointermove', (event) => {
+    lastInput = performance.now();
+    if (press) {
+      if (event.pointerId === press.id) drag(event);
+      return;
+    }
+    // While the track is thrown, cards rush past under the pointer. They should not all jump up.
+    if (event.pointerType === 'touch' || mode === 'inertia' || mode === 'wheel') return;
+    pointerX = event.clientX - section.getBoundingClientRect().left;
+    pointerOn = true;
+  });
+  section.addEventListener('pointerleave', () => (pointerOn = false));
+
+  function drag(event: PointerEvent) {
+    if (!press) return;
+    if (!dragged) {
+      if (Math.abs(event.clientX - press.startX) < DRAG_THRESHOLD) return;
+      dragged = true;
+      mode = 'drag';
+      pointerOn = false;
+      // Not before the threshold: a captured pointer would take the click away from the card.
+      section.setPointerCapture(event.pointerId);
+    }
+
+    const distance = event.clientX - press.x;
+    const seconds = Math.max(event.timeStamp - press.time, 1) / 1000;
+    press.x = event.clientX;
+    press.time = event.timeStamp;
+
+    if (reducedMotion.matches) {
+      track.scrollLeft -= distance;
+      return;
+    }
+    velocity += (-distance / interval / seconds - velocity) * 0.5;
+    offset -= distance / interval;
+    place();
+  }
+
+  function release(event: PointerEvent) {
+    if (event.pointerId !== press?.id) return;
+    // No throw if the pointer was held still before the release.
+    if (event.timeStamp - press.time > 80) velocity = 0;
+    velocity = Math.min(Math.max(velocity, -MAX_THROW), MAX_THROW);
+    if (mode === 'drag') mode = 'inertia';
+    press = null;
+    lastInput = performance.now();
+  }
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+
+  // A drag is not a click. Keyboard clicks have detail 0.
+  section.addEventListener(
+    'click',
+    (event) => {
+      if (!dragged || event.detail === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    true,
+  );
+
+  // Horizontal wheel, trackpad swipe or shift + wheel. A vertical wheel scrolls the page.
+  section.addEventListener(
+    'wheel',
+    (event) => {
+      if (reducedMotion.matches || press || event.ctrlKey) return;
+      const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      const delta = horizontal ? event.deltaX : event.shiftKey ? event.deltaY : 0;
+      if (!delta) return;
+      event.preventDefault();
+      offset += (delta * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1)) / interval;
+      velocity = 0;
+      mode = 'wheel';
+      pointerOn = false;
+      lastInput = performance.now();
+      place();
+    },
+    { passive: false },
+  );
+
+  // Keyboard: bring the focused card to the slot nearest the centre, the short way round.
+  track.addEventListener('focusin', (event) => {
+    const index = cards.findIndex(({ link }) => link === event.target);
+    if (reducedMotion.matches || index < 0 || !cards[index].link.matches(':focus-visible')) return;
+    const target = nearestSlot(index - section.clientWidth / 2 / interval);
+    snapTo(target + Math.round((offset - target) / count) * count);
+    lastInput = performance.now();
+  });
+
+  measure();
+</script>
+
+<style>
+  .project-list {
+    position: relative;
+    height: 100svh;
+    overflow: clip;
+    /* Card z-indexes stay below the header. */
+    isolation: isolate;
+    /* Horizontal drags are ours, vertical ones scroll the page. */
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .track {
+    position: relative;
+    width: var(--card-interval);
+    height: 100%;
+    list-style: none;
+    will-change: transform;
+  }
+
+  .card {
+    --shift: 0;
+    --place: calc(var(--index) + var(--shift));
+    position: absolute;
+    top: 50%;
+    left: calc(var(--card-interval) * var(--place));
+    /* Each card lies on top of the next one. */
+    z-index: calc(50 - var(--place));
+    width: var(--card-width);
+    aspect-ratio: var(--card-ratio);
+    translate: -50% -50%;
+    /* Only the card shape below reacts, not the transparent image margin. */
+    pointer-events: none;
+  }
+
+  .card[data-raised] {
+    z-index: 100;
+  }
+
+  a {
+    display: block;
+    height: 100%;
+    outline: none;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    rotate: var(--tilt);
+    /* The script sets translate: rise, wave and hover. */
+    will-change: translate;
+  }
+
+  /*
+   * Hover area in the shape of the card. ::after stays at the resting place and ::before covers
+   * the raised card, so the card does not drop and jitter when the pointer is near its edge.
+   */
+  a::before,
+  a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    rotate: var(--tilt);
+    clip-path: polygon(9.8% 7.7%, 85.6% 6.2%, 86.5% 30%, 89.5% 30%, 91.4% 91.9%, 9.5% 92.8%, 7.5% 32%, 10.5% 32%);
+  }
+
+  a::after,
+  .card[data-raised] a::before {
+    pointer-events: auto;
+  }
+
+  a::before {
+    translate: 0 calc(var(--card-hover-lift) * -1);
+  }
+
+  /* No flow: the projects in a plain horizontal scroller. */
+  @media (prefers-reduced-motion: reduce) {
+    .track {
+      width: 100%;
+      overflow: auto hidden;
+    }
+
+    .card {
+      --place: var(--index);
+      /* The first card starts at the page inset. */
+      left: calc(var(--page-inset) + var(--card-width) / 2 + var(--card-interval) * var(--place));
+    }
+
+    .card[aria-hidden] {
+      display: none;
+    }
+
+    .card:has(a:hover, a:focus-visible) {
+      z-index: 100;
+    }
+
+    a:hover img,
+    a:focus-visible img {
+      translate: 0 calc(var(--card-hover-lift) * -1);
+    }
+
+    a:hover::before {
+      pointer-events: auto;
+    }
+  }
+</style>

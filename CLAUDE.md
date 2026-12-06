@@ -19,10 +19,13 @@ Agents start the dev server in the background: `pnpm astro dev --background` (se
 
 Exists now:
 
-- `src/pages/index.astro`: landing page (hero only so far)
+- `src/pages/index.astro`: landing page: hero, then the project list
 - `src/layouts/Layout.astro`: shared page shell (head, global styles, header, cursor)
 - `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`
 - `src/components/LandingHero.astro`: "Booki"
+- `src/components/ProjectList.astro`: project card carousel, and the white → black switch
+- `src/content.config.ts`, `src/content/projects/<slug>.mdx`: the projects collection (placeholder text and categories so far)
+- `src/assets/cards/`: one card PNG per project, referenced from `card` in the frontmatter
 - `src/components/Cursor.astro`: custom cursor. Text and links opt in to the three-colour effect with `data-cursor-target`.
 - `src/lib/ink-mask.ts`: hit test between the cursor dot and the actual letter shapes
 - `src/styles/tokens.css`: the tokens the site uses, and the source of truth. Copied from `docs/design/tokens.css`, which stays as the original draft.
@@ -77,20 +80,27 @@ Planned, create when first needed:
 
 | Route | Content | Theme |
 |---|---|---|
-| `/` | Landing hero ("Booki", white), then the project list on scroll: tilted project cards in a horizontal carousel on black, category label `( DATA )` on the right | light → dark list |
+| `/` | Landing hero ("Booki", white), then the project list on scroll: tilted project cards in a horizontal carousel on black | light → dark list |
 | `/about` | About text (copy not written yet) | light |
 | `/projects/[slug]` | Hero: full-screen solid colour + big title, index `01` left, category `( BUSINESS )` right, colours differ per project. Then sections on black: text left, Canvas figure right | per-project hero, then **dark** |
 | `/skills` | On hold. Do not build until I say so. | — |
 
 - 4 projects (netflix, airbnb, yellow-cap, online-retail). Skeleton only for now: frontmatter + placeholder text, no real content yet. The number and kind of sections differ per project, so sections come from the MDX body, not a fixed template.
-- Project list carousel (`docs/design/design.md` §6): cards flow horizontally in an infinite loop; hovering a card pauses the flow and that card pops forward (2D `scale` + higher z-index); clicking a card opens its detail page. Each card has a slightly different tilt and they overlap. Keep the **flat, tilted-paper look**; no 3D (no perspective or rotateY). Card images per project are AI-generated (flat paper/poster look, no 3D render look). The category label on the right shows the hovered card's category. With reduced motion: no autoplay, horizontal scroll only.
+- Project list carousel (`docs/design/design.md` §6): cards sit in a horizontal infinite loop; a hovered project card pops forward (moves up by `--card-hover-lift`, same size, higher z-index, as in Figma 663); clicking a card opens its detail page. Each card has a slightly different tilt and they overlap. Keep the **flat, tilted-paper look**; no 3D (no perspective or rotateY). Card images per project are AI-generated (flat paper/poster look, no 3D render look). Size and tilts are tokens measured from Figma 663; all cards are evenly spaced (`--card-interval`). No category label on the list (`category` stays in the frontmatter for the detail hero). With reduced motion: no autoplay, horizontal scroll only, each project once.
+- Carousel loop: only the projects in the collection, sorted by `order`. To add a project to the list, add `src/content/projects/<slug>.mdx` and its card PNG in `src/assets/cards/`; no code changes. When the projects are too few to fill the window, the script repeats the whole set, so a project can be on screen twice. The copies are `aria-hidden` and not in the tab order.
+- Carousel motion: one hand-written rAF loop in `ProjectList.astro`, a 2D port of the old site's book row. Constants are at the top of the script.
+  - Enter: when the list covers half the viewport, the cards rise from below, left to right. It replays after the list has fully left the screen.
+  - Each card follows its target with a spring (70 / 12, slight overshoot). Cards near the pointer lift together with a gaussian falloff (`--card-wave`). Only a hovered or focused project gets the full lift and comes to the front.
+  - Drag, then inertia (friction 4), then snap to the nearest slot. Slots keep the card positions of Figma 663. A drag never clicks a card. The wave and hover come back when the mouse moves after the throw.
+  - A horizontal wheel moves the track and then snaps; a vertical wheel scrolls the page.
+  - After 3s without input the track drifts left (`--carousel-speed`). A hovered or focused project holds it.
 - Landing → list: when the list section passes half the viewport, the background fades white → black (`--surface-fade`, 500ms). Instant with reduced motion.
 - Landing ↔ list snapping: each is one full screen and the page snaps to one of them (CSS `scroll-snap-type: y mandatory` in `index.astro`, landing page only). Off with reduced motion: normal scroll.
 - The 3D stacked-plates scene from the animation reference (`docs/design/animation-reference.md`) is **out of scope**.
 
 ## Theming
 
-- Landing and About are light. The project list and project detail sections are dark (black bg, white text).
+- Landing and About are light. The project list and project detail sections are dark (black bg, white text). `data-surface="dark"` on `<html>` switches `--bg` / `--fg`, the header and the cursor effect.
 - Per-project colours are switched with one attribute: `data-project="<slug>"` on the page root. It sets `--project-bg` / `--project-fg` (detail hero), `--project-accent` (section number, nav label; defaults to `--project-bg`) and `--project-label` (`( READ )`, lilac so far). Add a project theme in `src/styles/tokens.css`, not in components.
 - Header blend (`mix-blend-mode: difference` + `filter: invert(1)` in `Header.astro`): light pages only. On dark pages (project list, project detail) turn both off and use the token colour directly.
 
@@ -102,7 +112,8 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 - Large display text ("Booki"): on hover the dot turns #000000, the whole text turns #FF3E21, and only the part under the dot shows #00C1DE. Implement the overlap with a cyan copy of the text on top, clipped by `clip-path: circle()` at the cursor position (`mix-blend-mode` can't produce exact colours). On the detail hero, no hover effect for now, just the cursor colour.
 - Hover starts when the dot circle overlaps the actual ink of a letter (or the `▲`), not its box. Then the whole text changes.
 - `▲` and `( ABOUT )` on light pages: same three-colour effect as the large text, dot still 25px. The dot sits above the header so it is not blended.
-- Other small labels (`( READ )`, category labels) and all small links on black pages: only the text colour changes on hover (`--project-accent` on black pages). No three-colour effect; a black dot would disappear on black.
+- `▲` and `( ABOUT )` on black pages: the dot keeps its colour, the part of the text under it turns #000000, and the rest takes the hover colour (#FF3E21 on the project list, `--project-accent` on detail pages). Set by the `data-surface="dark"` tokens.
+- Other small labels (`( READ )`, category labels): only the text colour changes on hover (`--project-accent` on black pages).
 - Project list cards: no cursor effect; the card reacts instead.
 - `cursor: none` + one `position: fixed` element moved with `transform` in rAF. Disable on touch devices (`pointer: coarse`).
 

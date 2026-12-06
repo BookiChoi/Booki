@@ -1,0 +1,18 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+const projects = defineCollection({
+  // The file name is the slug: /projects/<slug> and data-project="<slug>".
+  loader: glob({ base: './src/content/projects', pattern: '*.mdx' }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      /** Position in the list, and the index on the detail hero (1 -> "01"). */
+      order: z.number().int().positive(),
+      category: z.string(),
+      card: image(),
+    }),
+});
+
+export const collections = { projects };

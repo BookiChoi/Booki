@@ -2,7 +2,6 @@
  * Design tokens: the source of truth for the site. Values come from docs/design/tokens.css
  * (Figma "JagiGyebal (copy)" / Page 4 plus the owner's notes, 2026-12-06). See
  * docs/design/design.md for sources, rounding notes and open questions.
- * Values marked (?) await confirmation.
  *
  * Design canvas: 1920 x 1080. Display sizes scale with viewport width (vw), clamped.
  */
@@ -47,10 +46,11 @@
   --color-white: #ffffff;
   --color-black: #000000;
   --color-ink: #151515;            /* Figma #151515 and #1e1e1e merged */
-  --color-netflix-red: #f23232;
+  --color-netflix-red: #e50914;    /* owner; Figma had #f23232 */
   --color-airbnb-pink: #ff385c;
   --color-lilac: #ebb9f2;
   --color-yellow: #f2c634;
+  --color-blue: #2e97ff;           /* owner: Online retail */
   --color-panel-dark: #0c0c0c;     /* figure panel bg, sampled */
 
   /* ---------- Color: cursor (owner spec) ---------- */
@@ -64,10 +64,19 @@
      detail hero = --project-fg, detail sections = --project-accent. */
 
   /* ---------- Project list carousel ---------- */
-  --carousel-speed: 40s;           /* one full loop; tune in browser */
-  --card-hover-lift: 1.08;         /* hovered card scales up ("comes forward"), flat 2D */
-  --card-hover-duration: 300ms;
-  --card-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Size, tilts and lift measured from Figma 663 (1920 x 1080). Even spacing by the owner.
+     Lengths are multiples of the card width, so the whole arrangement scales together. */
+  --carousel-speed: 11.5s;         /* idle drift: time to move by one card interval; tune in browser */
+  --card-width: min(32.5vw, 57.78svh);               /* 624px image, including its transparent margin */
+  --card-ratio: 1247 / 1648;                         /* card PNG */
+  --card-interval: calc(var(--card-width) * 0.77);   /* 480: owner; Figma averages 416, which hides title starts */
+  --card-tilt-1: -0.5deg;          /* on top of the -1.45deg already in the PNG */
+  --card-tilt-2: 3.38deg;
+  --card-tilt-3: 0deg;
+  --card-tilt-4: 1.45deg;
+  --card-tilt-5: -2.14deg;
+  --card-hover-lift: calc(var(--card-width) * 0.0962); /* 60: hovered card moves up, same size */
+  --card-wave: 0.48;               /* lift of the cards near the pointer, as a share of the hover lift */
 
   /* ---------- Page transitions ---------- */
   --surface-fade: 500ms;           /* landing white -> list black background fade */
@@ -133,9 +142,24 @@
   --radius-none: 0;              /* no rounded corners, no shadows */
 }
 
+/* Dark surfaces: <html data-surface="dark"> (project list, project detail sections). */
+[data-surface="dark"] {
+  --bg: var(--dark-bg);
+  --fg: var(--dark-fg);
+  /* A black dot would disappear, so the dot keeps its colour and the text under it turns black. */
+  --cursor-hover-color: var(--cursor-color);
+  --cursor-overlap-color: var(--color-black);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --surface-fade: 0ms;
+  }
+}
+
 /* Breakpoint: only one implied. Detail sections stack below 1024px (proposed). */
 
-/* ---------- Per-project themes ----------
+/* ---------- Per-project themes (colours set by the owner; text is ink on all heroes) ----------
  * --project-bg / --project-fg : detail hero (cursor colour = --project-fg there)
  * --project-accent            : section number + nav label on dark sections
  * --project-label             : "( READ )" on dark sections
@@ -146,17 +170,17 @@
 }
 [data-project="netflix"] {
   --project-bg: var(--color-netflix-red);
-  --project-fg: var(--color-lilac);
+  --project-fg: var(--color-ink);
 }
 [data-project="airbnb"] {
-  --project-bg: var(--color-airbnb-pink);  /* (?) hero frame not read */
-  --project-fg: var(--color-white);        /* (?) */
+  --project-bg: var(--color-airbnb-pink);
+  --project-fg: var(--color-ink);
 }
 [data-project="yellow-cap"] {
   --project-bg: var(--color-yellow);
   --project-fg: var(--color-ink);
 }
 [data-project="online-retail"] {
-  --project-bg: var(--color-ink);          /* (?) hero frame not read */
-  --project-fg: var(--color-white);        /* (?) */
+  --project-bg: var(--color-blue);
+  --project-fg: var(--color-ink);
 }
