@@ -1,0 +1,162 @@
+/*
+ * Design tokens: the source of truth for the site. Values come from docs/design/tokens.css
+ * (Figma "JagiGyebal (copy)" / Page 4 plus the owner's notes, 2026-12-06). See
+ * docs/design/design.md for sources, rounding notes and open questions.
+ * Values marked (?) await confirmation.
+ *
+ * Design canvas: 1920 x 1080. Display sizes scale with viewport width (vw), clamped.
+ */
+
+/* ---------- Font: ES Allianz only (self-hosted, licensed files in /fonts) ----------
+ * Owner has Regular (400), Italic, Extrabold (800), Extrabold Italic. Static, non-variable.
+ * Figma also uses Book (body) and Medium (titles, about). Those files are not available,
+ * so --weight-book and --weight-medium map to 400 until they are (see design.md §3).
+ * Only woff2 is shipped: every browser we target supports it.
+ */
+@font-face {
+  font-family: "ES Allianz";
+  src: url("/fonts/ESAllianz-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ES Allianz";
+  src: url("/fonts/ESAllianz-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ES Allianz";
+  src: url("/fonts/ESAllianz-Extrabold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ES Allianz";
+  src: url("/fonts/ESAllianz-ExtraboldItalic.woff2") format("woff2");
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  /* ---------- Color: primitives ---------- */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-ink: #151515;            /* Figma #151515 and #1e1e1e merged */
+  --color-netflix-red: #f23232;
+  --color-airbnb-pink: #ff385c;
+  --color-lilac: #ebb9f2;
+  --color-yellow: #f2c634;
+  --color-panel-dark: #0c0c0c;     /* figure panel bg, sampled */
+
+  /* ---------- Color: cursor (owner spec) ---------- */
+  --cursor-color: #ff0000;         /* default dot */
+  --cursor-hover-color: #000000;   /* dot while over interactive text */
+  --cursor-hover-text: #ff3e21;    /* whole hovered text */
+  --cursor-overlap-color: #00c1de; /* part of text under the black dot */
+  --cursor-size: 1.5625rem;        /* 25px */
+  --cursor-hover-scale: 1;         /* dot keeps its size on hover (Figma shows same size) */
+  /* Cursor colour per surface: light pages + project list = --cursor-color,
+     detail hero = --project-fg, detail sections = --project-accent. */
+
+  /* ---------- Project list carousel ---------- */
+  --carousel-speed: 40s;           /* one full loop; tune in browser */
+  --card-hover-lift: 1.08;         /* hovered card scales up ("comes forward"), flat 2D */
+  --card-hover-duration: 300ms;
+  --card-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* ---------- Page transitions ---------- */
+  --surface-fade: 500ms;           /* landing white -> list black background fade */
+
+  /* ---------- Color: semantic, light pages (landing, about) ---------- */
+  --bg: var(--color-white);
+  --fg: var(--color-ink);
+
+  /* ---------- Color: semantic, dark surfaces (project list, detail sections) ---------- */
+  --dark-bg: var(--color-black);
+  --dark-fg: var(--color-white);
+  --dark-panel-bg: var(--color-panel-dark);
+  --dark-grid: rgb(255 255 255 / 0.08);  /* animation-reference.md fallback */
+  --dark-dim: rgb(255 255 255 / 0.4);    /* animation-reference.md fallback */
+
+  /* ---------- Typography ---------- */
+  --font-sans: "ES Allianz", "Helvetica Neue", Arial, sans-serif;
+  --font-label: var(--font-sans);  /* small labels inside figures; font not decided yet */
+
+  --weight-book: 400;      /* Figma "Book"; no file, falls back to Regular */
+  --weight-regular: 400;
+  --weight-medium: 400;    /* Figma "Medium"; no file, falls back to Regular */
+  --weight-extrabold: 800;
+
+  /* Sizes: Figma px / 1920 -> vw, clamped */
+  --text-display-xl: clamp(6rem, 13.75vw, 16.5rem);  /* 263 -> 264: detail hero title */
+  --text-display-l: clamp(5.5rem, 12.5vw, 15rem);    /* 238.78 -> 240: landing "Booki" */
+  --text-h1: clamp(3rem, 5.2083vw, 6.25rem);         /* 100: about body, hero index */
+  --text-h2: clamp(2rem, 2.6042vw, 3.125rem);        /* 50: section number + title */
+  --text-body: clamp(1.125rem, 1.25vw, 1.5rem);      /* 23 -> 24: section body */
+  --text-label: 0.75rem;                             /* 12: nav / category / READ */
+
+  --tracking-display: -0.06em;       /* 15.78/263, 6/100, 3/50, 1.38/23 */
+  --tracking-display-caps: -0.08em;  /* 21.04/263, two-line uppercase title */
+  --tracking-hero: -0.04em;          /* 9.55/238.78, "Booki" */
+  --tracking-label: 0.02em;          /* 0.24/12 */
+
+  --leading-display-tight: 0.79;     /* 208/263 */
+  --leading-tight: 1.1;              /* 25/23 */
+  --leading-normal: 1.2;
+
+  /* ---------- Spacing (base 4) ---------- */
+  --space-1: 0.25rem;  /* 4 */
+  --space-2: 0.5rem;   /* 8 */
+  --space-3: 0.75rem;  /* 12 */
+  --space-4: 1rem;     /* 16 */
+  --space-5: 1.5rem;   /* 24  (logo inset 23) */
+  --space-6: 2rem;     /* 32  (right label inset 33) */
+  --space-7: 3rem;     /* 48 */
+  --space-8: 4rem;     /* 64 */
+  --space-9: 5rem;     /* 80  (text column -> figure gap 82) */
+  --space-10: 7.5rem;  /* 120 */
+  --space-11: 10rem;   /* 160 */
+
+  /* ---------- Layout ---------- */
+  --page-inset: var(--space-7);  /* 48px both sides (Figma left 50 / right ~33 was rough; symmetric by owner) */
+  --chrome-inset: var(--space-5);/* 24px both sides: logo triangle + top-right nav label */
+  --logo-size: 1.6875rem;        /* 27px triangle */
+  --section-text-col: 30.375rem; /* 486px */
+  --figure-ratio: 16 / 9;        /* figure placement in Figma is rough; ratio only */
+  --content-max: 120rem;         /* 1920 */
+
+  --radius-none: 0;              /* no rounded corners, no shadows */
+}
+
+/* Breakpoint: only one implied. Detail sections stack below 1024px (proposed). */
+
+/* ---------- Per-project themes ----------
+ * --project-bg / --project-fg : detail hero (cursor colour = --project-fg there)
+ * --project-accent            : section number + nav label on dark sections
+ * --project-label             : "( READ )" on dark sections
+ */
+[data-project] {
+  --project-accent: var(--project-bg);
+  --project-label: var(--color-lilac);
+}
+[data-project="netflix"] {
+  --project-bg: var(--color-netflix-red);
+  --project-fg: var(--color-lilac);
+}
+[data-project="airbnb"] {
+  --project-bg: var(--color-airbnb-pink);  /* (?) hero frame not read */
+  --project-fg: var(--color-white);        /* (?) */
+}
+[data-project="yellow-cap"] {
+  --project-bg: var(--color-yellow);
+  --project-fg: var(--color-ink);
+}
+[data-project="online-retail"] {
+  --project-bg: var(--color-ink);          /* (?) hero frame not read */
+  --project-fg: var(--color-white);        /* (?) */
+}

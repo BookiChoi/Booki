@@ -19,7 +19,11 @@ Agents start the dev server in the background: `pnpm astro dev --background` (se
 
 Exists now:
 
-- `src/pages/index.astro`: still the Astro starter page
+- `src/pages/index.astro`: placeholder landing page on the shared layout
+- `src/layouts/Layout.astro`: shared page shell (head, global styles, header)
+- `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`
+- `src/styles/tokens.css`: the tokens the site uses, and the source of truth. Copied from `docs/design/tokens.css`, which stays as the original draft.
+- `src/styles/global.css`: base styles and the shared `.label` class
 - `public/fonts/`: ES Allianz files
 - `docs/design/`: `design.md` (spec), `tokens.css` (token draft), `animation-reference.md`, and the stills in `design-stills/` and `animation-reference-stills/`
 - `.github/workflows/deploy.yml`: GitHub Pages deploy
@@ -27,7 +31,6 @@ Exists now:
 
 Planned, create when first needed:
 
-- `src/styles/tokens.css`: the tokens the site uses, copied from `docs/design/tokens.css`. Once it exists, it is the source of truth.
 - `src/lib/canvas/`: shared canvas runtime
 - `src/figures/`: one file per figure
 
@@ -141,7 +144,7 @@ Short and factual. No hype, no buzzwords, no exclamation marks. Numbers over adj
 
 ## Assumed (confirm before relying on)
 
-- Directory names (`src/styles/`, `src/lib/canvas/`, `src/figures/`) are proposals.
+- Directory names (`src/lib/canvas/`, `src/figures/`) are proposals.
 - Stack breakpoint 1024px is a proposal.
 - Figure accent defaults to the project accent.
 - The font for small labels inside figures (the reference uses monospace) is not decided; default to ES Allianz via `--font-label`.
