@@ -2,7 +2,7 @@
 
 Personal portfolio site for Booki Choi, built with Astro. The site shows data analysis projects and how I think about data (I am a former frontend developer moving into BA/DA).
 
-Repo: `booki`. The custom domain is not decided yet; `<domain>` below is a placeholder.
+Repo: `BookiChoi/Booki` (capital B; the GitHub Pages path is case-sensitive). The custom domain is not decided yet; `<domain>` below is a placeholder.
 
 ## Commands
 
@@ -22,6 +22,7 @@ Exists now:
 - `src/pages/index.astro`: still the Astro starter page
 - `public/fonts/`: ES Allianz files
 - `docs/design/`: `design.md` (spec), `tokens.css` (token draft), `animation-reference.md`, and the stills in `design-stills/` and `animation-reference-stills/`
+- `.github/workflows/deploy.yml`: GitHub Pages deploy
 - `astro.config.mjs`, `tsconfig.json`, `package.json`, `AGENTS.md`
 
 Planned, create when first needed:
@@ -29,7 +30,6 @@ Planned, create when first needed:
 - `src/styles/tokens.css`: the tokens the site uses, copied from `docs/design/tokens.css`. Once it exists, it is the source of truth.
 - `src/lib/canvas/`: shared canvas runtime
 - `src/figures/`: one file per figure
-- `.github/workflows/deploy.yml`: GitHub Pages deploy
 
 ## Working agreement
 
@@ -57,11 +57,9 @@ Planned, create when first needed:
 
 ## Deploy
 
-Not set up yet: there is no workflow, and `astro.config.mjs` has no `site` or `base`.
-
 - `.github/workflows/deploy.yml` runs on push to `main`: install with pnpm, `pnpm build`, upload `dist/`, deploy to GitHub Pages. In the GitHub repo settings, the Pages source is "GitHub Actions".
-- Until the custom domain is live, the site is served from `/booki/`: set `site: 'https://bookichoi.github.io'` and `base: '/booki'` in `astro.config.mjs`. Internal links and `public/` asset URLs in components must include `import.meta.env.BASE_URL`.
-- Custom domain: TBD. Once decided, add `public/CNAME` with `<domain>`, set `site` to `https://<domain>` and remove `base`.
+- Until the custom domain is live, the site is served from `https://bookichoi.github.io/Booki/`: `astro.config.mjs` has `site: 'https://bookichoi.github.io'` and `base: '/Booki/'`. Internal links and `public/` asset URLs in components start with `import.meta.env.BASE_URL`, which ends in a slash (`${import.meta.env.BASE_URL}about`).
+- Custom domain: TBD. Once decided, set `<domain>` in the repo settings (Pages → Custom domain) and configure DNS, then set `site` to `https://<domain>` and remove `base`. No `public/CNAME`: GitHub ignores it when deploying with Actions.
 
 ## Tokens: no raw values
 
