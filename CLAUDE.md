@@ -85,6 +85,7 @@ Planned, create when first needed:
 - 4 projects (netflix, airbnb, yellow-cap, online-retail). Skeleton only for now: frontmatter + placeholder text, no real content yet. The number and kind of sections differ per project, so sections come from the MDX body, not a fixed template.
 - Project list carousel (`docs/design/design.md` §6): cards flow horizontally in an infinite loop; hovering a card pauses the flow and that card pops forward (2D `scale` + higher z-index); clicking a card opens its detail page. Each card has a slightly different tilt and they overlap. Keep the **flat, tilted-paper look**; no 3D (no perspective or rotateY). Card images per project are AI-generated (flat paper/poster look, no 3D render look). The category label on the right shows the hovered card's category. With reduced motion: no autoplay, horizontal scroll only.
 - Landing → list: when the list section passes half the viewport, the background fades white → black (`--surface-fade`, 500ms). Instant with reduced motion.
+- Landing ↔ list snapping: each is one full screen and the page snaps to one of them (CSS `scroll-snap-type: y mandatory` in `index.astro`, landing page only). Off with reduced motion: normal scroll.
 - The 3D stacked-plates scene from the animation reference (`docs/design/animation-reference.md`) is **out of scope**.
 
 ## Theming

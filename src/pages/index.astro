@@ -6,3 +6,16 @@ import Layout from '../layouts/Layout.astro';
 <Layout>
   <LandingHero />
 </Layout>
+
+<style is:global>
+  /* This page only: the scroll always ends on a full screen, the landing or the list. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-snap-type: y mandatory;
+    }
+
+    main > section {
+      scroll-snap-align: start;
+    }
+  }
+</style>
