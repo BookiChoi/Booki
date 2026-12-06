@@ -19,9 +19,12 @@ Agents start the dev server in the background: `pnpm astro dev --background` (se
 
 Exists now:
 
-- `src/pages/index.astro`: placeholder landing page on the shared layout
-- `src/layouts/Layout.astro`: shared page shell (head, global styles, header)
+- `src/pages/index.astro`: landing page (hero only so far)
+- `src/layouts/Layout.astro`: shared page shell (head, global styles, header, cursor)
 - `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`
+- `src/components/LandingHero.astro`: "Booki"
+- `src/components/Cursor.astro`: custom cursor. Text and links opt in to the three-colour effect with `data-cursor-target`.
+- `src/lib/ink-mask.ts`: hit test between the cursor dot and the actual letter shapes
 - `src/styles/tokens.css`: the tokens the site uses, and the source of truth. Copied from `docs/design/tokens.css`, which stays as the original draft.
 - `src/styles/global.css`: base styles and the shared `.label` class
 - `public/fonts/`: ES Allianz files
@@ -88,6 +91,7 @@ Planned, create when first needed:
 
 - Landing and About are light. The project list and project detail sections are dark (black bg, white text).
 - Per-project colours are switched with one attribute: `data-project="<slug>"` on the page root. It sets `--project-bg` / `--project-fg` (detail hero), `--project-accent` (section number, nav label; defaults to `--project-bg`) and `--project-label` (`( READ )`, lilac so far). Add a project theme in `src/styles/tokens.css`, not in components.
+- Header blend (`mix-blend-mode: difference` + `filter: invert(1)` in `Header.astro`): light pages only. On dark pages (project list, project detail) turn both off and use the token colour directly.
 
 ## Custom cursor
 
@@ -95,7 +99,9 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 
 - Dot: 25px. Colour by screen: landing, About, project list `--cursor-color` (#FF0000); detail hero `--project-fg`; detail sections (black) `--project-accent`.
 - Large display text ("Booki"): on hover the dot turns #000000, the whole text turns #FF3E21, and only the part under the dot shows #00C1DE. Implement the overlap with a cyan copy of the text on top, clipped by `clip-path: circle()` at the cursor position (`mix-blend-mode` can't produce exact colours). On the detail hero, no hover effect for now, just the cursor colour.
-- Small links and labels (`▲`, `( ABOUT )`, `( READ )`, category labels): only the text colour changes on hover (#FF3E21 on light pages, `--project-accent` on black pages). No three-colour effect.
+- Hover starts when the dot circle overlaps the actual ink of a letter (or the `▲`), not its box. Then the whole text changes.
+- `▲` and `( ABOUT )` on light pages: same three-colour effect as the large text, dot still 25px. The dot sits above the header so it is not blended.
+- Other small labels (`( READ )`, category labels) and all small links on black pages: only the text colour changes on hover (`--project-accent` on black pages). No three-colour effect; a black dot would disappear on black.
 - Project list cards: no cursor effect; the card reacts instead.
 - `cursor: none` + one `position: fixed` element moved with `transform` in rAF. Disable on touch devices (`pointer: coarse`).
 

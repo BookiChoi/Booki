@@ -1,0 +1,32 @@
+---
+const base = import.meta.env.BASE_URL;
+---
+
+<link
+  rel="preload"
+  href={`${base}fonts/ESAllianz-Extrabold.woff2`}
+  as="font"
+  type="font/woff2"
+  crossorigin
+/>
+
+<section>
+  <h1 data-cursor-target>Booki</h1>
+</section>
+
+<style>
+  section {
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+  }
+
+  h1 {
+    font-size: var(--text-display-l);
+    font-weight: var(--weight-extrabold);
+    letter-spacing: var(--tracking-hero);
+    line-height: var(--leading-display-tight);
+    /* Trim the box to the letters: exact optical centring. */
+    text-box: trim-both cap alphabetic;
+  }
+</style>

@@ -4,7 +4,7 @@ const isAbout = Astro.url.pathname.startsWith(`${base}about`);
 ---
 
 <header>
-  <a class="logo" href={base} aria-label="Home">
+  <a class="logo" href={base} aria-label="Home" data-cursor-target>
     <!-- Figma polygon: an equilateral triangle inside a 27px box, so it ends above the box bottom. -->
     <svg viewBox="0 0 27 27" aria-hidden="true">
       <path d="M13.5 0 25.19 20.25H1.81Z" fill="currentColor"></path>
@@ -15,7 +15,8 @@ const isAbout = Astro.url.pathname.startsWith(`${base}about`);
       class="label"
       href={`${base}about`}
       aria-label="About"
-      aria-current={isAbout ? 'page' : undefined}>( About )</a
+      aria-current={isAbout ? 'page' : undefined}
+      data-cursor-target>( About )</a
     >
   </nav>
 </header>
@@ -39,10 +40,19 @@ const isAbout = Astro.url.pathname.startsWith(`${base}about`);
   }
 
   a {
+    position: relative;
     pointer-events: auto;
   }
 
-  a:hover {
+  /* Clickable wherever the cursor dot touches the link, not only under its centre. */
+  a::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--cursor-size) / -2);
+  }
+
+  /* Without the custom cursor. With it, Cursor.astro sets the hover colour. */
+  :global(html:not([data-cursor-active])) a:hover {
     color: var(--cursor-hover-text);
   }
 

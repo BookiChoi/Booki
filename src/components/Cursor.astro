@@ -1,0 +1,141 @@
+---
+// Custom cursor. Text and links opt in to the three-colour hover with `data-cursor-target`.
+// Layers: page and header < dot < cyan copies of the targets, clipped to the dot.
+---
+
+<div class="cursor" aria-hidden="true"></div>
+<div class="cursor-overlap" aria-hidden="true" inert></div>
+
+<script>
+  import { createInkMask, type InkMask } from '../lib/ink-mask';
+
+  const root = document.documentElement;
+  const dot = document.querySelector<HTMLElement>('.cursor')!;
+  const overlap = document.querySelector<HTMLElement>('.cursor-overlap')!;
+
+  const targets = [...document.querySelectorAll<HTMLElement>('[data-cursor-target]')].map(
+    (element) => {
+      const copy = element.cloneNode(true) as HTMLElement;
+      copy.removeAttribute('data-cursor-target');
+      copy.style.position = 'absolute';
+      overlap.append(copy);
+      return { element, copy, touchesInk: (() => false) as InkMask };
+    },
+  );
+
+  let active = false;
+  let x = 0;
+  let y = 0;
+  let frame = 0;
+
+  function update() {
+    frame = 0;
+    let over = false;
+
+    for (const { element, copy, touchesInk } of targets) {
+      const rect = element.getBoundingClientRect();
+      copy.style.left = `${rect.left}px`;
+      copy.style.top = `${rect.top}px`;
+      copy.style.width = `${rect.width}px`;
+
+      const hit = active && touchesInk(x - rect.left, y - rect.top);
+      element.toggleAttribute('data-cursor-over', hit);
+      over ||= hit;
+    }
+
+    root.toggleAttribute('data-cursor-active', active);
+    root.toggleAttribute('data-cursor-over-target', over);
+    dot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+    overlap.style.clipPath = `circle(calc(var(--cursor-size) / 2) at ${x}px ${y}px)`;
+  }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+
+  function measure() {
+    for (const target of targets) {
+      target.touchesInk = createInkMask(target.element, dot.offsetWidth / 2);
+    }
+    schedule();
+  }
+
+  window.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    // Until the first move the position is unknown, so the native cursor stays.
+    active = true;
+    x = event.clientX;
+    y = event.clientY;
+    schedule();
+  });
+
+  root.addEventListener('pointerleave', () => {
+    active = false;
+    schedule();
+  });
+
+  // Targets move under a still mouse.
+  window.addEventListener('scroll', schedule, { passive: true });
+
+  if (matchMedia('(pointer: fine)').matches) {
+    document.fonts.ready.then(measure);
+    window.addEventListener('resize', measure);
+  }
+</script>
+
+<style is:global>
+  .cursor,
+  .cursor-overlap {
+    display: none;
+  }
+
+  @media (pointer: fine) {
+    [data-cursor-active],
+    [data-cursor-active] * {
+      cursor: none !important;
+    }
+
+    .cursor,
+    .cursor-overlap {
+      position: fixed;
+      display: block;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Above the header (10), so the header does not blend with the dot. */
+    .cursor {
+      top: 0;
+      left: 0;
+      z-index: 20;
+      width: var(--cursor-size);
+      height: var(--cursor-size);
+      border-radius: 50%;
+      background: var(--cursor-color);
+      will-change: transform;
+    }
+
+    .cursor-overlap {
+      inset: 0;
+      z-index: 21;
+    }
+
+    .cursor-overlap * {
+      color: var(--cursor-overlap-color) !important;
+      pointer-events: none !important;
+    }
+
+    [data-cursor-active] .cursor,
+    [data-cursor-over-target] .cursor-overlap {
+      visibility: visible;
+    }
+
+    [data-cursor-over-target] .cursor {
+      background: var(--cursor-hover-color);
+    }
+
+    [data-cursor-target][data-cursor-over] {
+      color: var(--cursor-hover-text);
+    }
+  }
+</style>
