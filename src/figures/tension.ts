@@ -5,40 +5,53 @@ import { drawGridLine } from '../lib/canvas/grid';
 
 /*
  * Fig. 04 of Yellow Cap. Main verb: tension. Four strings hang slack on a zero line, the usual
- * top-five share of each fleet. One at a time they are pulled taut to how much more (right) or
- * less (left) airport rides bunch up. Uber / Lyft pull right, yellow cabs left. Then all go slack
- * and it starts again.
+ * top-five share of each fleet. One at a time they are pulled taut along their track to how much
+ * more (right) or less (left) airport rides bunch up. Uber / Lyft pull right, yellow cabs left.
+ * Then all go slack and it starts again.
  */
 
 const FLEET_NAMES = { [APPS]: 'UBER / LYFT', [YELLOW_CAB]: 'YELLOW CAB' };
 const ROWS = AIRPORT_TOP_FIVE.map(({ fleet, airport, difference }) => ({
-  label: `${FLEET_NAMES[fleet]} · ${airport.toUpperCase()}`,
+  label: airport.toUpperCase(),
   difference,
   isCab: fleet === YELLOW_CAB,
 }));
+// The rows come in groups of two, one group per fleet.
+const GROUPS = [FLEET_NAMES[APPS], FLEET_NAMES[YELLOW_CAB]];
+const GROUP_SIZE = ROWS.length / GROUPS.length;
 const STRONGEST = Math.max(...ROWS.map(({ difference }) => difference));
-const WEAKEST = Math.min(...ROWS.map(({ difference }) => difference));
 const usual = (fleet: number) => AIRPORT_TOP_FIVE.find((row) => row.fleet === fleet)!.usual;
 
 /** "+8.55", "−1.06", "0.00" */
-function signed(value: number) {
-  const text = Math.abs(value).toFixed(2);
-  return text === '0.00' ? text : (value > 0 ? '+' : '−') + text;
+function signed(value: number, digits = 2) {
+  const text = Math.abs(value).toFixed(digits);
+  return Number(text) === 0 ? text : (value > 0 ? '+' : '−') + text;
 }
 
 const READOUT = [
-  ['TOP 5 USUAL', `${usual(YELLOW_CAB)}% CAB · ${usual(APPS)}% APP`],
+  ['USUAL TOP 5', `CAB ${usual(YELLOW_CAB)}% · UBER / LYFT ${usual(APPS)}%`],
   ['STRONGEST PULL', signed(STRONGEST)],
 ];
 
-// Share of the height between the zero label and the axis: the rows, and the two group names.
-const ROW_AT = [0.2, 0.4, 0.68, 0.88];
-const GROUP_AT = [0.08, 0.56];
-const GROUPS = [FLEET_NAMES[APPS], FLEET_NAMES[YELLOW_CAB]];
+// One scale for all four strings, in points.
+const LOW = -4;
+const HIGH = 9;
+const TICK_EVERY = 0.5; // on the tracks
+const NUMBER_EVERY = 2; // taller ticks, and the numbers under the axis
+const NUMBERS: number[] = [];
+for (let point = LOW; point <= HIGH; point += NUMBER_EVERY) NUMBERS.push(point);
+const UNIT_LABEL = 'POINTS VS. USUAL TOP 5';
 
-const REACH = 0.7; // the strongest pull, as a share of the width right of zero
-const TICK_EVERY = 2; // points
-const NARROW = 50; // text sizes; a narrower figure has the row labels above the strings
+// Rows, px in a figure of REFERENCE height (the figure in a 1920 x 1080 window). They scale with
+// the height of the figure.
+const REFERENCE = 902;
+const ROW_GAP = 72; // within a group
+const GROUP_GAP = 120; // from the last row of a group to the first of the next
+const HEADER_GAP = 40; // from the name of a group to its first row
+
+const TRACK_ALPHA = 0.15;
+const TRACK_TICK_ALPHA = 0.3;
+const AXIS_ALPHA = 0.4;
 
 // One round, s.
 const REST = 1.2; // all slack
@@ -60,6 +73,8 @@ const RING_FADE = 1.6; // per s
 const RING_SPEED = 32; // rad per s
 
 const KNOT = 3; // px, radius
+const STRING = 2; // px
+const STRONGEST_STRING = 3; // px
 
 function readTokens() {
   const root = getComputedStyle(document.documentElement);
@@ -72,6 +87,7 @@ function readTokens() {
     textSize,
     space1: px('--space-1'),
     space2: px('--space-2'),
+    space3: px('--space-3'),
     space5: px('--space-5'),
   };
 }
@@ -80,87 +96,126 @@ export default defineFigure({
   // The same numbers as AIRPORT_TOP_FIVE, in words.
   ariaLabel:
     'Four strings pulled from a zero line, the usual top-five destination share of each fleet: 19.64% for yellow cabs, 7.17% for Uber and Lyft. Rides from the airports bunch up more than usual for Uber and Lyft: LaGuardia +8.55 points, JFK +4.54. For yellow cabs they bunch up less: LaGuardia −1.06 points, JFK −3.42.',
-  // The readout, the zero line and the axis fade in. After that it runs in rounds, without an end.
+  // The readout, the tracks and the axis fade in. After that it runs in rounds, without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 
   setup({ width, height }) {
     const tokens = readTokens();
-    const { textSize, tracking, space1, space2, space5 } = tokens;
+    const { textSize, tracking, space1, space2, space3, space5 } = tokens;
     const measure = document.createElement('canvas').getContext('2d')!;
     measure.font = tokens.font;
     measure.letterSpacing = `${tracking}px`;
-    const widest = (texts: string[]) =>
-      Math.max(...texts.map((text) => measure.measureText(text).width));
+    const widthOf = (text: string) => measure.measureText(text).width - tracking;
+    const widest = (texts: string[]) => Math.max(...texts.map(widthOf));
+    const cap = textSize * 0.72; // height of the capitals
 
-    // Row labels sit at the left edge, in line with their strings. The zero line is as far left
-    // as the labels and the longest pull to the left allow. One scale for all four strings.
-    const narrow = width < textSize * NARROW;
-    const valueWidth = widest(ROWS.map(({ difference }) => signed(difference))) + space2 * 2;
-    const labelWidth = narrow ? 0 : widest(ROWS.map(({ label }) => label)) + space5;
-    const leftPull = (REACH * -WEAKEST * (1 + OVERSHOOT)) / STRONGEST; // share of the right side
-    const zeroX =
-      Math.round((labelWidth + valueWidth + KNOT + leftPull * width) / (1 + leftPull)) + 0.5;
-    const unit = ((width - zeroX) * REACH) / STRONGEST; // px per point
+    // Left to right: row labels, the tracks from LOW to HIGH, room for the value of the strongest
+    // pull. A value left of its knot must stay clear of its row label; that can move the tracks.
+    const valueRoom = KNOT + space2 + widest(ROWS.map(({ difference }) => signed(difference)));
+    const farthest = STRONGEST * (1 + OVERSHOOT);
+    let left = Math.ceil(widest(ROWS.map(({ label }) => label)) + space5);
+    let unit = 0; // px per point
+    for (let pass = 0; pass < 4; pass++) {
+      unit = (width - valueRoom - left) / (farthest - LOW);
+      for (const { label, difference } of ROWS) {
+        if (difference >= 0) continue;
+        const reach = (difference * (1 + OVERSHOOT) - LOW) * unit; // of the knot, from the left
+        left = Math.max(left, Math.ceil(widthOf(label) + space3 + valueRoom - reach));
+      }
+    }
+    const x = (point: number) => left + (point - LOW) * unit;
+    const zeroX = Math.round(x(0)) + 0.5;
 
-    const top = textSize * 2 + space2 + space5 + textSize + space2; // below readout and "USUAL"
-    const axisY = Math.round(height - textSize - space2 - space1);
+    // Top to bottom: readout, "USUAL", the rows, the axis with its numbers and its unit. The rows
+    // sit in the middle of the space between "USUAL" and the axis.
+    const top = textSize * 3 + space2 * 2 + space5; // below the readout and "USUAL"
+    const axisY = Math.round(height - space1 * 4 - textSize * 2);
+    const block = HEADER_GAP + ROW_GAP * (ROWS.length - GROUPS.length) + GROUP_GAP;
+    const scale = Math.min(height / REFERENCE, (axisY - top - space2) / block);
+    const rowY: number[] = [];
+    const groupY: number[] = [];
+    let at = top + (axisY - top - block * scale) / 2;
+    for (let row = 0; row < ROWS.length; row++) {
+      if (row % GROUP_SIZE === 0) {
+        if (row) at += GROUP_GAP * scale - HEADER_GAP * scale;
+        groupY.push(at + cap / 2);
+        at += HEADER_GAP * scale;
+      } else {
+        at += ROW_GAP * scale;
+      }
+      rowY.push(Math.round(at) + 0.5);
+    }
+
+    // Ticks of a track: [x, half height], taller at the numbers.
     const ticks: number[] = [];
-    for (let point = -TICK_EVERY; zeroX + point * unit > 0; point -= TICK_EVERY) ticks.push(point);
-    for (let point = TICK_EVERY; zeroX + point * unit < width; point += TICK_EVERY) {
-      ticks.push(point);
+    for (let i = 0; i <= (HIGH - LOW) / TICK_EVERY; i++) {
+      const point = LOW + i * TICK_EVERY;
+      ticks.push(Math.round(x(point)), point % NUMBER_EVERY === 0 ? space1 : space1 / 2);
     }
 
     return {
       ...tokens,
       width,
-      narrow,
-      zeroX,
+      cap,
+      left,
+      right: x(HIGH),
       unit,
+      zeroX,
       top,
       axisY,
+      rowY,
+      groupY,
+      ticks: Float32Array.from(ticks),
+      numberX: NUMBERS.map((point) => Math.round(x(point))),
+      numbers: NUMBERS.map((point) => signed(point, 0)),
+      unitX: x(LOW) - widthOf(signed(LOW, 0)) / 2, // in line with the first number
+      valueWidth: valueRoom - KNOT - space2,
       keyWidth: widest(READOUT.map(([key]) => key)) + space5,
-      rowY: ROW_AT.map((at) => Math.round(lerp(top, axisY, at)) + 0.5),
-      groupY: GROUP_AT.map((at) => lerp(top, axisY, at)),
-      tickX: ticks.map((point) => Math.round(zeroX - 0.5 + point * unit)),
-      sag: Math.min(space5, (axisY - top) * 0.06), // how far a slack string hangs
+      sag: Math.min(space5, ROW_GAP * scale * 0.25), // how far a slack string hangs
       values: ROWS.map(() => ({ hundredths: NaN, text: '' })),
     };
   },
 
   draw(ctx, state, { progress, idle, colors }) {
-    const { width, narrow, zeroX, unit, top, axisY, rowY, sag, values } = state;
+    const { width, cap, left, right, unit, zeroX, top, axisY, rowY, ticks, sag, values } = state;
     const { textSize, tracking, space1, space2 } = state;
     const shown = easeOutCubic(progress.enter);
     const still = progress.enter === 1 && idle === 0; // reduced motion: all taut
     const time = idle % ROUND;
     const released = still ? 0 : easeInOutCubic(clamp01((time - RELEASE_AT) / RELEASE));
-    const capMiddle = textSize * 0.36; // from the baseline of the text to the middle of its capitals
     ctx.font = state.font;
     ctx.letterSpacing = `${tracking}px`;
-    ctx.lineWidth = 1;
+    ctx.lineCap = 'butt';
 
-    // Axis: a faint guide and a tick every two points, the zero line, the unit.
+    // A faint guide at every number, then the zero line.
     ctx.globalAlpha = shown;
     ctx.fillStyle = colors.grid;
-    for (let i = 0; i < state.tickX.length; i++) {
-      drawGridLine(ctx, state.tickX[i], width, axisY, space1);
+    for (let i = 0; i < state.numberX.length; i++) {
+      drawGridLine(ctx, state.numberX[i], width, axisY, space1);
     }
     ctx.fillStyle = colors.dim;
-    for (let i = 0; i < state.tickX.length; i++) ctx.fillRect(state.tickX[i], axisY, 1, space1);
-    ctx.fillRect(zeroX - 0.5, top, 1, axisY + space1 - top);
+    ctx.fillRect(zeroX - 0.5, top, 1, axisY - top);
     ctx.textAlign = 'center';
     ctx.fillText('USUAL', zeroX + tracking / 2, top - space2); // tracking follows the last letter too
-    ctx.textAlign = 'right';
-    ctx.fillText(
-      'POINTS VS. USUAL TOP 5',
-      width + tracking,
-      axisY + space1 + space2 + textSize * 0.72,
-    );
+
+    // Axis: a mark and a number every two points, the unit below them.
+    ctx.fillStyle = colors.ink;
+    ctx.globalAlpha = shown * AXIS_ALPHA;
+    ctx.fillRect(left, axisY, right - left, 1);
+    for (let i = 0; i < state.numberX.length; i++) ctx.fillRect(state.numberX[i], axisY, 1, space1);
+    const numberY = axisY + space1 * 2 + cap;
+    ctx.fillStyle = colors.dim;
+    ctx.globalAlpha = shown;
+    for (let i = 0; i < state.numbers.length; i++) {
+      ctx.fillText(state.numbers[i], state.numberX[i] + tracking / 2, numberY);
+    }
     ctx.textAlign = 'left';
-    if (!narrow) {
-      for (let group = 0; group < GROUPS.length; group++) {
-        ctx.fillText(GROUPS[group], 0, state.groupY[group] + capMiddle);
-      }
+    ctx.fillText(UNIT_LABEL, state.unitX, numberY + space1 + textSize);
+
+    // Names of the two fleets, each above its rows.
+    ctx.fillStyle = colors.ink;
+    for (let group = 0; group < GROUPS.length; group++) {
+      ctx.fillText(GROUPS[group], 0, state.groupY[group]);
     }
 
     for (let row = 0; row < ROWS.length; row++) {
@@ -184,16 +239,32 @@ export default defineFigure({
       const knotX = zeroX + difference * unit * pull;
       const reach = knotX - zeroX;
 
-      // Row label: at the left edge, or above the string in a narrow figure.
-      ctx.globalAlpha = shown * 0.75;
+      // Its track: a thin line with a tick every half point, cut where the value stands.
+      const valueX = knotX + direction * (KNOT + space2);
+      const cutFrom = pull > 0 ? Math.min(valueX, valueX + direction * state.valueWidth) - space1 : 0;
+      const cutTo = pull > 0 ? Math.max(valueX, valueX + direction * state.valueWidth) + space1 : 0;
       ctx.fillStyle = colors.ink;
-      ctx.fillText(label, 0, narrow ? y - sag : y + capMiddle);
+      ctx.globalAlpha = shown * TRACK_ALPHA;
+      if (cutTo > cutFrom && cutFrom < right) {
+        ctx.fillRect(left, y - 0.5, Math.max(cutFrom - left, 0), 1);
+        ctx.fillRect(cutTo, y - 0.5, Math.max(right - cutTo, 0), 1);
+      } else {
+        ctx.fillRect(left, y - 0.5, right - left, 1);
+      }
+      ctx.globalAlpha = shown * TRACK_TICK_ALPHA;
+      for (let i = 0; i < ticks.length; i += 2) {
+        if (ticks[i] >= cutFrom && ticks[i] <= cutTo) continue;
+        ctx.fillRect(ticks[i], y - ticks[i + 1], 1, ticks[i + 1] * 2);
+      }
+      ctx.fillStyle = colors.dim;
+      ctx.globalAlpha = shown;
+      ctx.fillText(label, 0, y + cap / 2);
 
       // The string: a hanging loop while slack, a straight line when taut.
-      const isAccent = difference === STRONGEST;
-      const strength = isAccent ? 1 : isCab ? 0.5 : 0.85;
-      ctx.strokeStyle = ctx.fillStyle = isAccent ? colors.accent : colors.ink;
-      ctx.globalAlpha = shown * strength * lerp(0.45, 1, clamp01(pull));
+      const isStrongest = difference === STRONGEST;
+      ctx.strokeStyle = ctx.fillStyle = isStrongest ? colors.accent : colors.ink;
+      ctx.lineWidth = isStrongest ? STRONGEST_STRING : STRING;
+      ctx.globalAlpha = shown * (isCab ? 0.5 : 1) * lerp(0.45, 1, clamp01(pull));
       const hang = sag * 1.6 * slack + ring / 0.75; // a curve passes at 3/4 of this
       ctx.beginPath();
       ctx.moveTo(zeroX, y);
@@ -225,8 +296,8 @@ export default defineFigure({
       ctx.textAlign = direction > 0 ? 'left' : 'right';
       ctx.fillText(
         values[row].text,
-        knotX + direction * (KNOT + space2) + (direction > 0 ? 0 : tracking),
-        y + capMiddle,
+        valueX + (direction > 0 ? 0 : tracking),
+        y + cap / 2,
       );
       ctx.textAlign = 'left';
     }

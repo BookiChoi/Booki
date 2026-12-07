@@ -23,7 +23,7 @@ const COUNT = MONTHS.length;
 const FLEETS = 2;
 const CAB = 0;
 const WEAKEST = LATE_NIGHT_SHARE.findIndex(({ month }) => month === SMALLEST_LATE_NIGHT_GAP.month);
-const WEAKEST_LABEL = `WEAKEST · ${MONTHS[WEAKEST].name}`;
+const WEAKEST_LABEL = `CABS' WEAKEST · ${MONTHS[WEAKEST].name}`;
 // A year is marked once, under its first month.
 const YEAR_STARTS = MONTHS.map(({ year }, i) => i === 0 || MONTHS[i - 1].year !== year);
 
@@ -48,6 +48,8 @@ const COUNTS = Array.from(
 const NO_VALUE = '—';
 const KEYS = ['MONTHS', 'CAB GAP', 'APP GAP', 'LATE NIGHT'];
 const LATE_NIGHT = '10 PM – 5 AM';
+const LEGEND = ['YELLOW CAB', 'UBER / LYFT']; // which line is which, right of the readout
+const APP_ALPHA = 0.8;
 
 // One round, s.
 const PER_MONTH = 1; // the scan line, from one month to the next
@@ -94,6 +96,8 @@ export default defineFigure({
     measure.font = tokens.font;
     measure.letterSpacing = `${tokens.tracking}px`;
 
+    const keyWidth = Math.max(...KEYS.map((key) => measure.measureText(key).width)) + space5;
+    const legendLine = space2 * 2; // px, length of the line of a legend entry
     const top = Math.round(textSize * 4 + space2 * 3 + space5) + 0.5; // 30%, below the readout
     const base = Math.round(height - textSize * 2 - space2 * 2 - space1) + 0.5; // 10%; months below
     const y = (share: number) => lerp(base, top, (share - LOW) / (HIGH - LOW));
@@ -117,7 +121,14 @@ export default defineFigure({
       weekendLabelY: y(Math.max(...MONTHS[0].shares.map(([, weekend]) => weekend))) - DOT - space2,
       weekdayLabelY:
         y(Math.min(...MONTHS[0].shares.map(([weekday]) => weekday))) + DOT + space2 + textSize * 0.72,
-      keyWidth: Math.max(...KEYS.map((key) => measure.measureText(key).width)) + space5,
+      keyWidth,
+      // Right of the readout, or at the right edge if the figure is narrow: the first two
+      // values of the readout are short.
+      legendX: Math.min(
+        keyWidth + measure.measureText(LATE_NIGHT).width + space5 * 2,
+        width - legendLine - space2 - Math.max(...LEGEND.map((name) => measure.measureText(name).width)),
+      ),
+      legendLine,
       // A low plot has no room for the notes, and only for the labels of its two ends.
       roomy: base - top > textSize * ROOMY,
       dash: [space1, space1],
@@ -197,7 +208,7 @@ export default defineFigure({
         const isCab = fleet === CAB;
         ctx.strokeStyle = ctx.fillStyle = isCab ? colors.accent : colors.ink;
         // The weakest month of the cabs is a little dimmer.
-        ctx.globalAlpha = shown * left * appear * (!isCab ? 0.8 : i === WEAKEST ? 0.55 : 1);
+        ctx.globalAlpha = shown * left * appear * (!isCab ? APP_ALPHA : i === WEAKEST ? 0.55 : 1);
         ctx.beginPath();
         ctx.arc(x, from, DOT - 0.5, 0, Math.PI * 2);
         ctx.stroke();
@@ -227,6 +238,17 @@ export default defineFigure({
         ctx.fillText(WEAKEST_LABEL, x + tracking / 2, labelY);
         ctx.textAlign = 'left';
       }
+    }
+
+    // Legend: a short line in the colour of each fleet, and its name.
+    for (let fleet = 0; fleet < FLEETS; fleet++) {
+      const lineY = textSize + fleet * (textSize + space2);
+      ctx.fillStyle = fleet === CAB ? colors.accent : colors.ink;
+      ctx.globalAlpha = shown * (fleet === CAB ? 1 : APP_ALPHA);
+      ctx.fillRect(state.legendX, Math.round(lineY - textSize * 0.36) - LINE / 2, state.legendLine, LINE);
+      ctx.fillStyle = colors.dim;
+      ctx.globalAlpha = shown;
+      ctx.fillText(LEGEND[fleet], state.legendX + state.legendLine + space2, lineY);
     }
 
     // Readout: dim key, bright value.
