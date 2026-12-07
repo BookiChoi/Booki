@@ -1,32 +1,11 @@
 ---
 import { Content } from '../content/about.md';
 import Layout from '../layouts/Layout.astro';
-
-const contacts = [
-  { label: 'Email', href: 'mailto:bookichoi98@gmail.com', newTab: false },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/bookichoi', newTab: true },
-  { label: 'GitHub', href: 'https://github.com/BookiChoi', newTab: true },
-  { label: 'Resume', href: `${import.meta.env.BASE_URL}resume.pdf`, newTab: true },
-];
 ---
 
 <Layout title="About">
   <article>
     <h1 class="visually-hidden">About</h1>
-    <nav aria-label="Contact">
-      {
-        contacts.map(({ label, href, newTab }) => (
-          <a
-            class="label"
-            href={href}
-            target={newTab ? '_blank' : undefined}
-            rel={newTab ? 'noopener' : undefined}
-            aria-label={label}
-            data-cursor-target
-          >{`( ${label} )`}</a>
-        ))
-      }
-    </nav>
     <div class="copy" data-cursor-target>
       <Content />
     </div>
@@ -35,16 +14,25 @@ const contacts = [
 
 <style>
   article {
-    /* One empty line of the text, between the contact row and the text. */
-    --contact-gap: calc(var(--text-h1) * var(--leading-about));
-    --contact-height: calc(var(--text-label) * var(--leading-normal));
-    /* The contact row sits above the text without moving it from --about-top. In a narrow window
-       there is no room for that: the row then starts below the header. */
-    padding: max(
-        var(--about-top) - var(--contact-gap) - var(--contact-height),
-        var(--chrome-inset) * 2 + var(--logo-size)
-      )
-      var(--page-inset-fluid) var(--space-11);
+    padding: var(--about-top) var(--page-inset-fluid) var(--space-11);
+  }
+
+  /* The header links wrap here (Header.astro). The text starts below their last line. */
+  @media (max-width: 32rem) {
+    article {
+      --header-lines: 2;
+      padding-top: max(
+        var(--about-top),
+        var(--chrome-inset) + var(--logo-size) + (var(--header-lines) - 1) *
+          (var(--text-label) * var(--leading-normal) + var(--space-5)) + var(--space-5)
+      );
+    }
+  }
+
+  @media (max-width: 22rem) {
+    article {
+      --header-lines: 3;
+    }
   }
 
   .copy {
@@ -66,30 +54,6 @@ const contacts = [
   /* One empty line between paragraphs. */
   .copy :global(p + p) {
     margin-top: 1lh;
-  }
-
-  nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-5);
-    margin-bottom: var(--contact-gap);
-  }
-
-  /* Same link behaviour as in the header. */
-  a {
-    position: relative;
-  }
-
-  /* Clickable wherever the cursor dot touches the link, not only under its centre. */
-  a::before {
-    content: '';
-    position: absolute;
-    inset: calc(var(--cursor-size) / -2);
-  }
-
-  /* Without the custom cursor. With it, Cursor.astro sets the hover colour. */
-  :global(html:not([data-cursor-active])) a:hover {
-    color: var(--cursor-hover-text);
   }
 </style>
 

@@ -3,6 +3,13 @@ const base = import.meta.env.BASE_URL;
 // Project detail pages and About link to the project list. About has no link to itself.
 const isAbout = Astro.url.pathname.startsWith(`${base}about`);
 const isProject = Astro.url.pathname.startsWith(`${base}projects/`);
+// About only, left of ( PROJECTS ).
+const contacts = [
+  { label: 'Email', href: 'mailto:bookichoi98@gmail.com', newTab: false },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/bookichoi', newTab: true },
+  { label: 'GitHub', href: 'https://github.com/BookiChoi', newTab: true },
+  { label: 'Resume', href: `${base}resume.pdf`, newTab: true },
+];
 ---
 
 <header>
@@ -13,6 +20,19 @@ const isProject = Astro.url.pathname.startsWith(`${base}projects/`);
     </svg>
   </a>
   <nav aria-label="Main">
+    {
+      isAbout &&
+        contacts.map(({ label, href, newTab }) => (
+          <a
+            class="label"
+            href={href}
+            target={newTab ? '_blank' : undefined}
+            rel={newTab ? 'noopener' : undefined}
+            aria-label={label}
+            data-cursor-target
+          >{`( ${label} )`}</a>
+        ))
+    }
     {
       (isProject || isAbout) && (
         <a class="label" href={`${base}#projects`} aria-label="Projects" data-cursor-target>( Projects )</a>
@@ -32,8 +52,9 @@ const isProject = Astro.url.pathname.startsWith(`${base}projects/`);
     inset: 0 0 auto;
     z-index: 10;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
+    gap: var(--space-5);
     padding: var(--chrome-inset);
     color: var(--header-color);
     /* Stay readable over scrolling text. Inverting first cancels the difference on white,
@@ -78,12 +99,18 @@ const isProject = Astro.url.pathname.startsWith(`${base}projects/`);
   }
 
   .logo {
+    flex: none;
     width: var(--logo-size);
     height: var(--logo-size);
   }
 
+  /* Links that do not fit next to the logo wrap below, right aligned. The first line stays
+     centred on the logo. */
   nav {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: var(--space-5);
+    padding-block: calc((var(--logo-size) - var(--text-label) * var(--leading-normal)) / 2);
   }
 </style>

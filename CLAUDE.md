@@ -23,9 +23,9 @@ Exists now:
 
 - `src/pages/index.astro`: landing page: hero, then the project list
 - `src/layouts/Layout.astro`: shared page shell (head, global styles, header, cursor)
-- `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`; on project detail pages also `( PROJECTS )`, left of `( ABOUT )`; on About `( PROJECTS )` replaces `( ABOUT )`. It opens the landing page on the project list (`#projects`), not the hero. Same style and cursor rules as `( ABOUT )`
+- `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`; on project detail pages also `( PROJECTS )`, left of `( ABOUT )`; on About `( EMAIL )` `( LINKEDIN )` `( GITHUB )` `( RESUME )` `( PROJECTS )` replace `( ABOUT )` (the contact links are in this file). Links that do not fit next to the logo wrap right aligned below it, and the About text starts below them. `( PROJECTS )` opens the landing page on the project list (`#projects`), not the hero. Same style and cursor rules as `( ABOUT )`
 - `src/components/LandingHero.astro`: "Booki"
-- `src/pages/about.astro`: About page. The copy is in `src/content/about.md` (final; paragraphs separated by an empty line). Edit the text only there. Above it, the contact row: `( EMAIL )`, `( LINKEDIN )`, `( GITHUB )`, `( RESUME )`; the links are in `about.astro`
+- `src/pages/about.astro`: About page. The copy is in `src/content/about.md` (final; paragraphs separated by an empty line). Edit the text only there.
 - `public/resume.pdf`: the resume that `( RESUME )` opens. To update it, replace the file and keep the name
 - `src/pages/projects/[slug].astro`: project detail page, one per collection entry: hero, then the sections from the MDX body. Also the project colour → black switch
 - `src/components/ProjectHero.astro`: detail hero: index, title
@@ -88,7 +88,7 @@ Exists now:
 | Route | Content | Theme |
 |---|---|---|
 | `/` | Landing hero ("Booki", white), then the project list on scroll: tilted project cards in a horizontal carousel on black | light → dark list |
-| `/about` | About text from `src/content/about.md`, 100px, left aligned, below one row of contact links in the header label style. LinkedIn, GitHub and the resume open in a new tab. Normal scroll, no animation | light |
+| `/about` | About text from `src/content/about.md`, 100px, left aligned. Contact links in the header row, left of `( PROJECTS )`; LinkedIn, GitHub and the resume open in a new tab. Normal scroll, no animation | light |
 | `/projects/[slug]` | Hero: full-screen solid colour + big title, index `01` left, colours differ per project. Then sections on black: text left, Canvas figure right | per-project hero, then **dark** |
 | `/skills` | On hold. Do not build until I say so. | — |
 
