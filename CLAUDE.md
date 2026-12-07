@@ -184,6 +184,11 @@ Accessibility and performance:
 
 Short and factual. No hype, no buzzwords, no exclamation marks. Numbers over adjectives.
 
+- **Write for readers with no domain background.** Plain words. No jargon and no abbreviations such as "pp" or "CI".
+- **Always intriguing.** Every text makes the reader want to read on.
+- **Section titles are punchlines**, not topic labels.
+- **Project detail is result-first.** One section = one screen = one message.
+
 ## Assumed (confirm before relying on)
 
 - Stack breakpoint 1024px is a proposal.

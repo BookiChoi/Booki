@@ -1,26 +1,65 @@
 ---
 title: Yellow Cap
-heroTitle: "The Yellow\nCap"
+heroTitle: "THE YELLOW\nCAP"
 order: 3
 category: Business
 card: ../../assets/cards/card-yellow-cap.png
 ---
 
-<Section title="The answer first" figure="demo" caption="Fig. 01 Placeholder. One sentence about the figure.">
-  Placeholder for the result, in one or two sentences. It says what was found before it says how.
-  <Read>Placeholder for the detail: method, numbers, caveats. It opens below the result and the figure stays where it is.</Read>
-</Section>
+{/* Figure ideas are notes for the figure files, not page copy. */}
 
-<Section title="How it was checked" figure="demo" caption="Fig. 02 Placeholder. One sentence about the figure.">
-  Placeholder for the result, in one or two sentences.
-
+<Section title="Short list, big pilot" figure="demo" caption="Fig. 01 The short list. Yellow-cab pickups pile into a few neighborhoods; Uber and Lyft pickups spread across the city.">
+  Most yellow-cab pickups happen in just 36 of the city's 263 neighborhoods. For Uber and Lyft, the same share is spread over 128. A short "wait here" list makes sense for cabs, but proving it helps would take about 400 drivers in each test group.
   <Read>
-    Placeholder for a longer detail. This is the first paragraph.
-
-    This is the second paragraph, with **bold** text.
+    The analysis set out to tell New York drivers where and when to wait. For cabs, 17 neighborhoods cover half of all pickups. The natural next step was a small trial with 50 drivers. But a trial that small would notice a real 3% improvement only about 6 times in 100. So the recommendation changed: first check whether a big enough trial is even possible.
   </Read>
 </Section>
+{/* Figure: ~40 dots, two rows. Top row (yellow cab) collapses onto a few marks; bottom row (ride-hail) stays spread. HUD: ZONES FOR 80% · 036 / 128. */}
 
-<Section title="What it does not say" figure="demo" caption="Fig. 03 Placeholder. One sentence about the figure.">
-  Placeholder for a section without more detail, so it has no label.
+<Section title="700 million rides, one question" figure="demo" caption="Fig. 02 The data. A year of rides from cabs and from apps, kept apart the whole way.">
+  Where, and when, should a driver wait for the next ride? The answer is for two people: whoever runs a yellow-cab fleet, and whoever runs operations for an app like Uber.
+  <Read>
+    The data is New York's public trip records: 105 million yellow-cab rides and 604 million Uber and Lyft rides from October 2025 to September 2026. The two were always analyzed separately. Rides with an unknown or out-of-city location, under 0.2%, were left out.
+  </Read>
 </Section>
+{/* Figure: two thin bars drawn on in proportion (105M vs 604M), labelled. A timeline tick strip for the 12 months. */}
+
+<Section title="Cabs crowd, apps scatter" figure="demo" caption="Fig. 03 Where the pickups are. How many neighborhoods it takes to cover most pickups.">
+  Just five neighborhoods account for one in five yellow-cab pickups. For Uber and Lyft, the top five cover only one in fourteen. Same city, very different maps.
+  <Read>
+    Yellow cabs live in Manhattan and at JFK. Uber and Lyft's busiest spots include LaGuardia, JFK, Crown Heights North and East New York. The hunch that airports top every list held for the apps, not for cabs: LaGuardia is only 14th for yellow cabs.
+  </Read>
+</Section>
+{/* Figure: two cumulative curves drawn on; a dashed 80% guide; leaders at rank 36 and 128. */}
+
+<Section title="The airport rule only works for apps" figure="demo" caption="Fig. 04 Airport destinations. How much more bunched up airport trips end than ordinary pickups are.">
+  Uber and Lyft rides leaving LaGuardia tend to end in the same few neighborhoods. Yellow-cab rides from the airport do the opposite: they scatter across the city.
+  <Read>
+    So app drivers at the airport can be told where their riders are likely headed, mostly Midtown and Times Square. Cab drivers can't. The expectation wasn't just unproven for cabs; the data pointed the other way.
+  </Read>
+</Section>
+{/* Figure: four short horizontal ticks from a zero line: +8.55, +4.54 (apps) above, -1.06, -3.42 (cabs) below. Accent on +8.55. */}
+
+<Section title="Weekends start at 10 p.m." figure="demo" caption="Fig. 05 Night share by month. Weekend versus weekday, October 2025 to September 2026.">
+  On weekends, late-night rides (10 p.m. to 5 a.m.) make up about a quarter of all cab rides, roughly double the weekday share. Uber and Lyft show the same jump. It happened in all twelve months.
+  <Read>
+    Even the weakest month, December, showed a clear gap. That is enough to give drivers separate night tips for weekdays and weekends. Weekday holidays were removed so they wouldn't blur the picture.
+  </Read>
+</Section>
+{/* Figure: 12 month ticks; per month a short vertical line from weekday to weekend share; one month (Dec) dimmer. HUD: MONTHS 12 / 12. */}
+
+<Section title="The share fell. The trips didn't." figure="demo" caption="Fig. 06 The toll zone. Share of rides starting or ending in the charged zone, 2024 vs 2026.">
+  In January 2025, New York started charging cars to enter lower Manhattan. Afterward, a smaller slice of cab rides went there. Yet the actual number of those rides grew 9%.
+  <Read>
+    Uber and Lyft's slice shrank more, but it was already shrinking before the fee. Both changes were bigger than a normal year's wobble. Still, comparing before and after can't tell the fee apart from everything else that changed, so the advice is to dig further before redrawing any map.
+  </Read>
+</Section>
+{/* Figure: two short slope lines 2024 -> 2026 (share), and beside the cab line a small rising count bar. Bracket labelled SHARE vs TRIPS. */}
+
+<Section title="775 numbers, checked twice" figure="demo" caption="Fig. 07 Validation. Every number in the report, recalculated from scratch.">
+  A separate AI checker redid the math for all 775 numbers in the report. Not one was off.
+  <Read>
+    The work ran like a small team. A person wrote the questions and signed off on each plan; AI agents did the research, the analysis, the checking and the pushback. The plan was locked before any result came in, so results couldn't steer it. A critic agent flagged eight problems; seven were fixed before publishing.
+  </Read>
+</Section>
+{/* Figure: a sparse grid of 775 tiny dots filling in row by row; 7 dots briefly flagged then cleared. HUD: CHECKED 775 / 775 · OVER TOLERANCE 0. */}
