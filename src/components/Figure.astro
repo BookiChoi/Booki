@@ -15,9 +15,7 @@ if (!figure) throw new Error(`No figure "${name}". Expected src/figures/${name}.
 ---
 
 <figure>
-  <div class="panel">
-    <canvas data-figure={name} role="img" aria-label={figure.ariaLabel}></canvas>
-  </div>
+  <canvas data-figure={name} role="img" aria-label={figure.ariaLabel}></canvas>
   <figcaption>{caption}</figcaption>
 </figure>
 
@@ -34,14 +32,10 @@ if (!figure) throw new Error(`No figure "${name}". Expected src/figures/${name}.
 </script>
 
 <style>
-  .panel {
-    aspect-ratio: var(--figure-ratio);
-    background: var(--dark-panel-bg);
-  }
-
+  /* No background: the figure sits directly on the page. */
   canvas {
     width: 100%;
-    height: 100%;
+    aspect-ratio: var(--figure-ratio);
   }
 
   figcaption {

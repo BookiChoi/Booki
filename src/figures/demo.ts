@@ -1,21 +1,23 @@
 import { clamp01, easeInOutCubic, lerp } from '../lib/canvas/easing';
 import { defineFigure } from '../lib/canvas/figure';
+import { drawGridLine } from '../lib/canvas/grid';
 
 /*
  * Scattered points find their place on a line, one at a time. The line starts dashed and closes
  * piece by piece. The last point closes it, and it is the one that matters.
  */
 
-// Waiting place (share of the width and height) and slot on the line, in the order they move.
+// Waiting place (share of the width, and of the height between the readout and the line) and slot
+// on the line, in the order they move.
 const POINTS = [
-  { x: 0.2, y: 0.5, slot: 1 },
-  { x: 0.47, y: 0.36, slot: 2 },
-  { x: 0.86, y: 0.44, slot: 6 },
-  { x: 0.62, y: 0.31, slot: 4 },
-  { x: 0.36, y: 0.55, slot: 0 },
-  { x: 0.75, y: 0.54, slot: 7 },
-  { x: 0.56, y: 0.49, slot: 3 },
-  { x: 0.3, y: 0.34, slot: 5 }, // the key point
+  { x: 0.09, y: 0.52, slot: 1 },
+  { x: 0.45, y: 0.22, slot: 2 },
+  { x: 0.95, y: 0.4, slot: 6 },
+  { x: 0.66, y: 0.06, slot: 4 },
+  { x: 0.3, y: 0.7, slot: 0 },
+  { x: 0.81, y: 0.64, slot: 7 },
+  { x: 0.56, y: 0.48, slot: 3 },
+  { x: 0.22, y: 0.14, slot: 5 }, // the key point
 ];
 const KEY = POINTS.length - 1;
 const COUNTS = Array.from({ length: POINTS.length + 1 }, (_, n) => `0${n} / 0${POINTS.length}`);
@@ -85,31 +87,37 @@ export default defineFigure({
 
   setup({ width, height }) {
     const tokens = readTokens();
-    // An odd whole interval puts the slots on half pixels and the joints between them on whole ones:
-    // ticks stay sharp and the closed line has no seams.
-    const interval = Math.floor((width * 0.8) / POINTS.length) | 1;
-    const left = Math.round((width - interval * POINTS.length) / 2);
-    const lineY = Math.round(height * 0.68) + 0.5;
+    const { textSize, space1, space2, space5 } = tokens;
+    // The line runs from edge to edge. The joints between the slots are on whole pixels and the slots
+    // on half pixels: the closed line has no seams and the ticks stay sharp.
+    const joint = (slot: number) => Math.floor((width * slot) / POINTS.length);
+    const slotX = (slot: number) => Math.floor((joint(slot) + joint(slot + 1)) / 2) + 0.5;
+    const top = textSize * 2 + space2 + space5; // below the readout
+    const lineY = Math.round(height * 0.92 - textSize - space5) + 0.5; // room for the label below it
+    const keySlot = POINTS[KEY].slot;
     return {
       ...tokens,
+      width,
       height,
-      interval,
-      left,
-      right: left + interval * POINTS.length,
+      right: joint(POINTS.length),
       lineY,
-      leaderY: Math.round(height * 0.4) + 0.5,
-      dash: [tokens.space1, tokens.space1],
+      leaderY: Math.round(lerp(top, lineY, 0.45)) + 0.5,
+      dash: [space1, space1],
       solid: [] as number[],
+      grid: [2, 4, 6].map(joint),
+      fan: FAN.map((offset) => slotX(keySlot + offset)),
       points: POINTS.map(({ x, y, slot }) => ({
         fromX: x * width,
-        fromY: y * height,
-        toX: left + interval * (slot + 0.5),
+        fromY: lerp(top, lineY, y),
+        toX: slotX(slot),
+        start: joint(slot),
+        end: joint(slot + 1),
       })),
     };
   },
 
   draw(ctx, state, { elapsed, idle, colors }) {
-    const { points, left, right, interval, lineY, height, dash, solid } = state;
+    const { points, right, lineY, grid, fan, dash, solid } = state;
     const { space1, space2, space3, space5, textSize } = state;
     const { enter, build, event, settle } = elapsed;
     const keyX = points[KEY].toX;
@@ -119,20 +127,18 @@ export default defineFigure({
 
     // Enter: guides, then the open line with its ticks, then the waiting points.
     const shown = move(enter, 0, 300);
-    const lineEnd = lerp(left, right, move(enter, 100, 600));
+    const lineEnd = right * move(enter, 100, 600);
     const waiting = move(enter, 500, 400);
 
     ctx.globalAlpha = shown;
-    ctx.strokeStyle = colors.grid;
-    ctx.setLineDash(dash);
-    for (let i = 0; i <= 2; i++) {
-      const x = Math.round(lerp(left, right, i / 2)) + 0.5;
-      line(ctx, x, 0, x, height);
+    ctx.fillStyle = colors.grid;
+    for (let i = 0; i < grid.length; i++) {
+      drawGridLine(ctx, grid[i], state.width, state.height, space1);
     }
 
     for (let i = 0; i < points.length; i++) {
       const isKey = i === KEY;
-      const { fromX, fromY, toX } = points[i];
+      const { fromX, fromY, toX, start, end } = points[i];
       const time = isKey ? event : build - i * MOVE;
       const glideAt = isKey ? KEY_GLIDE_AT : GLIDE_AT;
       const landAt = isKey ? KEY_LAND_AT : LAND_AT;
@@ -142,21 +148,20 @@ export default defineFigure({
       const closed = move(time, landAt, CLOSE);
 
       // This point's piece of the line: solid from the middle, dashed where it is still open.
-      const start = toX - interval / 2;
-      const end = toX + interval / 2;
-      const half = (interval / 2) * closed;
+      const solidStart = lerp(toX, start, closed);
+      const solidEnd = lerp(toX, end, closed);
       ctx.globalAlpha = 1;
       ctx.strokeStyle = colors.dim;
       if (closed < 1) {
         ctx.setLineDash(dash);
-        ctx.lineDashOffset = start - left;
-        if (lineEnd > start) line(ctx, start, lineY, Math.min(lineEnd, toX - half), lineY);
-        ctx.lineDashOffset = toX + half - left;
-        if (lineEnd > toX + half) line(ctx, toX + half, lineY, Math.min(lineEnd, end), lineY);
+        ctx.lineDashOffset = start;
+        if (lineEnd > start) line(ctx, start, lineY, Math.min(lineEnd, solidStart), lineY);
+        ctx.lineDashOffset = solidEnd;
+        if (lineEnd > solidEnd) line(ctx, solidEnd, lineY, Math.min(lineEnd, end), lineY);
         ctx.lineDashOffset = 0;
       }
       ctx.setLineDash(solid);
-      if (closed) line(ctx, toX - half, lineY, toX + half, lineY);
+      if (closed) line(ctx, solidStart, lineY, solidEnd, lineY);
       if (lineEnd >= toX) line(ctx, toX, lineY + space1, toX, lineY + space2);
 
       // The path grows from the slot to the point, and the point uses it up on its way down.
@@ -209,14 +214,14 @@ export default defineFigure({
 
     // Flourish 2: thin curves fan out from the key point to its neighbours and fold into the line.
     if (settle > FAN_AT && settle < FAN_AT + FAN_TIME) {
-      const fan = Math.sin((Math.PI * (settle - FAN_AT)) / FAN_TIME);
-      ctx.globalAlpha = fan;
+      const open = Math.sin((Math.PI * (settle - FAN_AT)) / FAN_TIME);
+      ctx.globalAlpha = open;
       ctx.strokeStyle = colors.dim;
-      for (let i = 0; i < FAN.length; i++) {
-        const span = FAN[i] * interval;
+      for (let i = 0; i < fan.length; i++) {
+        const span = fan[i] - keyX;
         ctx.beginPath();
         ctx.moveTo(keyX, lineY);
-        ctx.quadraticCurveTo(keyX + span / 2, lineY - Math.abs(span) * fan, keyX + span, lineY);
+        ctx.quadraticCurveTo(keyX + span / 2, lineY - Math.abs(span) * open, keyX + span, lineY);
         ctx.stroke();
       }
     }
@@ -242,15 +247,14 @@ export default defineFigure({
     // Readout and line label: dim key, bright value.
     const isClosed = event >= KEY_LAND_AT + CLOSE;
     const landed = Math.max(Math.floor((build - LAND_AT) / MOVE) + 1, 0);
-    const firstRow = space5 + textSize;
+    const firstRow = textSize;
     const secondRow = firstRow + textSize + space2;
-    const textX = left + space2; // clear of the guide
-    const valueX = textX + textSize * 6;
+    const valueX = textSize * 6;
     ctx.globalAlpha = shown;
     ctx.fillStyle = colors.dim;
-    ctx.fillText('PLACED', textX, firstRow);
-    ctx.fillText('LINE', textX, secondRow);
-    ctx.fillText('BASELINE', textX, lineY + space5 + textSize);
+    ctx.fillText('PLACED', 0, firstRow);
+    ctx.fillText('LINE', 0, secondRow);
+    ctx.fillText('BASELINE', 0, lineY + space5 + textSize);
     ctx.fillStyle = colors.ink;
     ctx.fillText(COUNTS[landed + Number(isClosed)], valueX, firstRow);
     ctx.fillText(isClosed ? 'CLOSED' : 'OPEN', valueX, secondRow);
@@ -259,7 +263,7 @@ export default defineFigure({
     if (idle) {
       const pass = (idle % IDLE_PASS) / IDLE_PASS;
       ctx.globalAlpha = Math.min(1, pass * 10, (1 - pass) * 10);
-      circle(ctx, lerp(left, right, pass), lineY, SMALL_RADIUS);
+      circle(ctx, right * pass, lineY, SMALL_RADIUS);
       ctx.fill();
     }
   },

@@ -54,18 +54,16 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
     });
   }
 
-  // Dev only: a section has to fit one screen, also with its detail open.
+  // Dev only: a section has to fit one screen, also with its detail open. The figure always fits.
   if (import.meta.env.DEV) {
     const check = () => {
       if (matchMedia('(width < 1024px)').matches) return;
       document.querySelectorAll<HTMLElement>('.sections > section').forEach((section, index) => {
         const text = section.querySelector<HTMLElement>('.text')!;
-        const figure = section.querySelector<HTMLElement>('.figure')!;
         const detail = section.querySelector<HTMLElement>('.detail');
         const hidden = detail ? detail.firstElementChild!.scrollHeight - detail.offsetHeight : 0;
         const height =
-          Math.max(text.offsetHeight + hidden, figure.offsetHeight) +
-          parseFloat(getComputedStyle(section).paddingBottom);
+          text.offsetHeight + hidden + parseFloat(getComputedStyle(section).paddingBottom);
         if (height <= innerHeight) return;
         const title = section.querySelector('h2')!.textContent;
         console.warn(
@@ -106,14 +104,22 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
     padding-top: var(--section-top);
   }
 
-  /* In a low window the figure gets smaller, so that it fits the screen with its caption. */
+  /* The figure and its caption take the whole height of the screen between the section paddings. */
   .figure {
-    justify-self: end;
-    width: min(
-      100%,
-      (100svh - var(--section-figure-top) - var(--section-figure-bottom)) * (var(--figure-ratio))
-    );
-    padding-top: var(--section-figure-top);
+    height: calc(100svh - var(--space-7));
+    padding-top: var(--section-top);
+  }
+
+  .figure :global(figure) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .figure :global(canvas) {
+    flex: 1 1 0;
+    min-height: 0;
+    aspect-ratio: auto;
   }
 
   .number,
@@ -194,8 +200,16 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
     }
 
     .figure {
-      width: 100%;
+      height: auto;
       padding-top: var(--space-7);
+    }
+
+    .figure :global(figure) {
+      display: block;
+    }
+
+    .figure :global(canvas) {
+      aspect-ratio: var(--figure-ratio);
     }
   }
 </style>

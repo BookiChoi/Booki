@@ -35,12 +35,13 @@ Figma Variables 없음 → 값은 프레임 속성(get_design_context)이나 렌
 | `--color-airbnb-pink` | #ff385c | Airbnb hero 배경, 섹션 악센트 |
 | `--color-yellow` | #f2c634 | Yellow Cap hero 배경 |
 | `--color-blue` | #2e97ff | Online retail hero 배경 (사용자 결정) |
-| `--color-panel-dark` | #0c0c0c | figure 패널 배경 (placeholder에서 샘플링) |
 
 **프로젝트 테마** (`[data-project]` 하나로 전환):
 - `--project-bg` / `--project-fg`: hero 배경/글자 (커서 색 = `--project-fg`). 글자색은 모든 프로젝트 #151515 (사용자 결정)
 - `--project-accent`: 섹션의 번호·네비 라벨. Netflix에선 hero 배경색과 같음 → 기본값을 `--project-bg`로 두고 다를 때만 덮어씀.
 - `--project-label`: 섹션의 `( READ )`. 두 디테일 모두 lilac.
+
+figure에는 따로 배경(패널)이 없음: canvas는 투명하고 페이지의 검정(`--dark-bg`) 위에 바로 놓임. 그리드는 figure 가장자리로 갈수록 사라져서 상자처럼 보이지 않음 (사용자 결정, Figma 패널은 #0c0c0c).
 
 figure 내부(그리드 8% white, dim 40% white)는 Figma에 없어서 animation-reference.md 값을 사용.
 
@@ -70,9 +71,9 @@ figure 내부(그리드 8% white, dim 40% white)는 Figma에 없어서 animation
 - **좌우 대칭**으로 정리 (Figma 좌 50 / 우 33은 대략 배치였음, 사용자 확인). 콘텐츠 인셋 양쪽 48px(`--page-inset` = `--space-7`, 50에서 반올림), 상단 크롬(▲ 로고, `( ABOUT )`) 인셋 양쪽 24px(`--chrome-inset`, 23/33에서 정리). 로고 27px.
 - hero: 인덱스 좌측 세로 중앙, 카테고리 라벨 우측 세로 중앙, 제목 정중앙. 제목은 NETFLIX, AIRBNB, THE YELLOW / CAP, ONLINE / RETAIL (668, 673은 프레임을 못 읽어 사용자 확인으로 정함). 등장 애니메이션 없음.
 - About: 왼쪽 정렬, 첫 줄 대문자 윗변 y302(`--about-top`), 글 너비 약 1280px(`--about-measure`), 줄 간격 107px(`--leading-about`). 전부 스틸에서 측정. 문단 사이 한 줄, 글 아래 160px은 Figma에 없어 정한 값. 자간은 -3%(`--tracking-about`, 사용자 결정, Figma는 -6%). 좁은 창에서는 최소 크기 없이 1920 비율로 줄어듦 (사용자 결정).
-- 섹션 구현: 번호와 제목 사이, 본문, figure 위치는 토큰(`--section-*`). 텍스트 컬럼은 좁은 창에서 줄어들고(최소 288px), 1920보다 넓은 창에서는 전체를 1920 너비로 가운데 둠. 1024px 미만에서는 글 아래에 figure.
+- 섹션 구현: 번호와 제목 사이, 본문 위치는 토큰(`--section-*`). 텍스트 컬럼은 좁은 창에서 줄어들고(최소 288px), 1920보다 넓은 창에서는 전체를 1920 너비로 가운데 둠. 1024px 미만에서는 글 아래에 figure.
 - `( READ )`: 링크가 아니라 펼치기 버튼 (사용자 결정). 처음에는 결과만 보이고, 누르면 버튼 아래에 자세한 글이 열리며 라벨이 `( CLOSE )`로 바뀜. `--read-duration`(400ms), reduced-motion이면 즉시. 자세한 글이 없는 섹션은 라벨도 없음.
-- 섹션: 텍스트 컬럼 486px, 번호 y78 → 제목 y132 → 본문 y285 → READ y401. figure는 대략 배치라 수치 대신 "텍스트 컬럼 오른쪽 나머지 영역, 약 16:9, 오른쪽 여백은 페이지 인셋과 맞춤"으로 구현 제안.
+- 섹션: 텍스트 컬럼 486px, 번호 y78 → 제목 y132 → 본문 y285 → READ y401. figure는 대략 배치라 수치 대신 텍스트 컬럼 오른쪽 나머지 영역 전체를 씀: 위는 번호 높이(y78), 아래는 캡션까지, 오른쪽은 페이지 인셋. 고정 비율 없이 창 높이에 따라 커지고, 그림은 영역의 끝에서 끝까지 그려 캡션과 왼쪽을 맞춤 (사용자 결정). 쌓인 레이아웃(1024px 미만)에서만 16:9.
 - 간격 스케일: 4px 기반 `--space-1..11` (4–160). Radius 없음, 그림자 없음.
 - 브레이크포인트: 모바일 디자인 없음. 섹션 세로 스택 전환점 1024px 제안.
 
@@ -124,7 +125,7 @@ hover 효과 (사용자 설명 + 추천안 채택)
 - 랜딩(흰색) → 리스트(검정): 리스트 섹션이 화면 절반을 넘으면 배경을 `--surface-fade`(500ms)로 페이드. 커서 색은 그대로 #FF0000. reduced-motion이면 즉시 전환.
 - 디테일 hero(프로젝트 색) → 섹션(검정): 첫 섹션이 화면 절반을 넘으면 같은 방식으로 페이드. 헤더와 커서는 `--project-accent`로 바뀜 (사용자 결정).
 - 랜딩 ↔ 리스트 스냅: 각각 한 화면이고, 스크롤은 항상 둘 중 하나에서 멈춤 (CSS `scroll-snap-type: y mandatory`, 이 규칙은 `index.astro`에). reduced-motion이면 스냅 없이 일반 스크롤.
-- 디테일 페이지 스냅: hero와 각 섹션이 한 화면이고, 스크롤은 항상 그중 하나에서 멈춤 (사용자 결정). `( READ )`를 열어도 한 화면 안에 들어와야 함. 창이 낮으면 figure가 작아짐. 1024px 미만이거나 reduced-motion이면 스냅 없음.
+- 디테일 페이지 스냅: hero와 각 섹션이 한 화면이고, 스크롤은 항상 그중 하나에서 멈춤 (사용자 결정). `( READ )`를 열어도 한 화면 안에 들어와야 함. figure 높이는 창 높이를 따라감. 1024px 미만이거나 reduced-motion이면 스냅 없음.
 
 ## 8. 남은 질문
 

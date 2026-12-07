@@ -31,8 +31,8 @@ Exists now:
 - `src/content.config.ts`, `src/content/projects/<slug>.mdx`: the projects collection (placeholder text and categories so far)
 - `src/assets/cards/`: one card PNG per project, referenced from `card` in the frontmatter
 - `src/components/Cursor.astro`: custom cursor. Text and links opt in to the three-colour effect with `data-cursor-target`.
-- `src/components/Figure.astro`: canvas figure with panel and caption: `<Figure name="demo" caption="Fig. 01 …" />`
-- `src/lib/canvas/`: shared canvas runtime: `figure.ts` (what a figure defines), `runtime.ts` (loop, visibility, size), `easing.ts`
+- `src/components/Figure.astro`: canvas figure with caption: `<Figure name="demo" caption="Fig. 01 …" />`
+- `src/lib/canvas/`: shared canvas runtime: `figure.ts` (what a figure defines), `runtime.ts` (loop, visibility, size), `easing.ts`, `grid.ts` (grid lines that fade at the edges)
 - `src/figures/`: one file per figure, found by file name, no registration. `demo.ts` is an example, not site content.
 - `src/pages/dev/[page].astro`: `/dev/figures` shows every figure in every project colour. Dev server only; not in the build.
 - `src/lib/ink-mask.ts`: hit test between the cursor dot and the actual letter shapes
@@ -145,7 +145,8 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
   </Section>
   ```
 - `( READ )` is a button, not a link: it opens the `<Read>` text below it and becomes `( CLOSE )` (`--read-duration`, instant with reduced motion). The figure does not move while text and figure are side by side. No `<Read>`, no label.
-- Figure size/position in Figma is approximate. Implement as: the area right of the 486px text column, about 16:9, right edge aligned to the page inset (no overflow).
+- Figure size/position in Figma is approximate. Implemented as: the whole area right of the 486px text column, to the page inset, and from the top of the section number down to the caption. No fixed ratio: the figure grows with the window height. Only when stacked (below 1024px) it is 16:9 (`--figure-ratio`).
+- A figure draws from edge to edge of its canvas, with its left edge in line with the caption, and must work in any ratio, from wide and low to taller than wide.
 - Caption format: `Fig. 0X Title. One or two sentences.` The caption is DOM text, not canvas text.
 
 ## Canvas animation system
@@ -170,6 +171,8 @@ A figure file (`src/figures/<name>.ts`) only defines:
 It is the default export, wrapped in `defineFigure`. The runtime loads the label font before a figure starts, so `draw` can use text right away.
 
 Visual vocabulary (from `docs/design/animation-reference.md`): small dots (2–4px), 1px lines, dashed lines for pending, small uppercase labels. Monochrome ink + **one accent per figure**, used for meaning only (default: the project accent). Glow only on accent elements, sparingly.
+
+No figure panel: the canvas is transparent on the page's black (`--dark-bg`). Never fill a background or draw a frame. Grid lines fade out toward the figure edges; draw them with `drawGridLine` from `src/lib/canvas/grid.ts`.
 
 Accessibility and performance:
 - Every canvas has `role="img"` and an `aria-label`. Captions are DOM text. HUD readouts and labels may be drawn on the canvas; their final values go in `ariaLabel`.

@@ -63,7 +63,7 @@ Some figures repeat steps 1–3 for several "moves" (`MOVE 01 / 05`), with each 
 
 ## 4. How it's triggered
 
-- **Section snap (decided 2026-12-07, replaces plain normal scroll).** Text and figure scroll together, and the page snaps to one section per screen. No pinning. A figure starts its sequence from phase 0 when it enters the viewport (IntersectionObserver). It is not scroll-scrubbed.
+- **Section snap (decided 2026-12-06, replaces plain normal scroll).** Text and figure scroll together, and the page snaps to one section per screen. No pinning. A figure starts its sequence from phase 0 when it enters the viewport (IntersectionObserver). It is not scroll-scrubbed.
 - Video A also has a 3D stacked-plates overview mode with keyboard controls. **Excluded (decided):** we are not building it.
 - Leaving a section probably resets it (guess). Coming back replays the sequence.
 
@@ -75,7 +75,7 @@ Reference (dark): near-black bg `~#0b0b0b`, grid lines ~8% white, ink ~90% white
 - Glow appears on the accent elements only (red bar, violet curve, highlighted markers).
 
 **For our project detail pages (dark, decided):**
-- Follow the reference directly: near-black bg, faint grid, light ink, dim inactive elements.
+- Follow the reference, but without a figure panel: the canvas is transparent on the black page, and the grid fades out toward the figure edges (decided 2026-12-06). Faint grid, light ink, dim inactive elements.
 - Keep "**monochrome + one accent per figure**". Glow on accent elements is allowed (e.g. `shadowBlur` or a blurred duplicate stroke). Use it sparingly because it's costly per frame.
 - Exact values (bg, ink, accent colours) come from the Figma detail-page screens when available. The reference values above are the fallback.
 - The light pages don't use these figures. If a figure ever appears there, drop the glow.
