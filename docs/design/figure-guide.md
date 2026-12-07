@@ -29,8 +29,15 @@ Rules learned while building Yellow Cap Fig. 01. Apply to every new figure, ever
 - Ambient motion stays ambient: background texture (streaks, drift) is faint and never the subject.
 - Variety comes from motion and shape, not colour (accent stays the project colour).
 
+## Always alive (user-approved 2026-12-07)
+- The complete, readable picture appears within ~2s of entering view and then stays. Never erase it and rebuild it.
+- After that something is always happening on top of the finished picture: particles flowing, a scan line or rider looping, a highlight moving from item to item, breathing. No blank screen, no still moment longer than ~2s.
+- If a sequence is needed: steps <= 1s each, whole cycle <= 6s, and the way back to the start is itself motion (a morph), never a fade to empty.
+- Bars stay drawn. Make them live by a stream of small dots that keeps feeding them (a tank topped up; rate never shown as data) or by a scan that visits bars one at a time.
+- Reduced motion: unchanged (the complete still).
+
 ## Motion & performance
-- Calm: one thing at a time, no flashing. Loops have no visible start/end.
+- Calm: one thing at a time, no flashing.
 - Fixed particle budget (no growth over time); target < 1ms per frame at 1440x900 and 1920x1080.
 - Reduced motion: draw a still, complete state once.
 - Runtime handles in-view play / off-screen pause / DPR; figures don't re-implement it.
