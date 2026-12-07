@@ -28,6 +28,12 @@ export interface FigureFrame {
   elapsed: Record<Phase, number>;
   /** Seconds since the figure settled. 0 until then, and always 0 with reduced motion. */
   idle: number;
+  /**
+   * Reduced motion: this frame is the one settled picture, and no loop follows. A figure that
+   * runs in rounds draws its finished state here. Do not guess it from `idle`: a playing figure
+   * also has a frame with all phases done and `idle` still 0.
+   */
+  still: boolean;
   colors: FigureColors;
 }
 

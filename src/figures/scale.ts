@@ -157,11 +157,11 @@ export default defineFigure({
     };
   },
 
-  draw(ctx, state, { progress, idle, colors }) {
+  draw(ctx, state, { progress, idle, still, colors }) {
     const { width, cap, gap, ghost, rows, dash, solid, readout } = state;
     const { textSize, tracking, space1, space2 } = state;
     const shown = easeOutCubic(progress.enter);
-    const still = progress.enter === 1 && idle === 0; // reduced motion: 2026, with all labels
+    // `still`, with reduced motion: 2026, with all labels
     const time = still ? BACK_AT : idle % ROUND;
     const back = easeInOutCubic(clamp01((time - BACK_AT) / BACK));
     // 0: the bars of 2024. 1: the bars of 2026.

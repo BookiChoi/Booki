@@ -298,12 +298,12 @@ export default defineFigure({
     };
   },
 
-  draw(ctx, state, { progress, idle, colors }) {
+  draw(ctx, state, { progress, idle, still, colors }) {
     const { width, left, plotWidth, top, base, cap, cornerX, cornerY, guideY, hatch } = state;
     const { at80X, at80Y, fiveX, fiveY, fiveLabelX, nameX, dash, solid, readout } = state;
     const { textSize, tracking, space1, space2, space3 } = state;
     const shown = easeOutCubic(progress.enter);
-    const still = progress.enter === 1 && idle === 0; // reduced motion: the finished drawing
+    // `still`, with reduced motion: the finished drawing
 
     // Where this round is: the curves run from rank `from` to rank `to`.
     const time = still ? DRAW : idle % ROUND;

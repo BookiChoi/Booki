@@ -178,11 +178,11 @@ export default defineFigure({
     };
   },
 
-  draw(ctx, state, { progress, idle, colors }) {
+  draw(ctx, state, { progress, idle, still, colors }) {
     const { width, cap, left, right, unit, zeroX, usualY, axisY, rowY, ticks, sag, values } = state;
     const { textSize, tracking, space1, space2 } = state;
     const shown = easeOutCubic(progress.enter);
-    const still = progress.enter === 1 && idle === 0; // reduced motion: all taut
+    // `still`, with reduced motion: all taut
     const time = idle % ROUND;
     const released = still ? 0 : easeInOutCubic(clamp01((time - RELEASE_AT) / RELEASE));
     ctx.font = state.font;

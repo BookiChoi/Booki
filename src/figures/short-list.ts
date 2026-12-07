@@ -131,13 +131,13 @@ export default defineFigure({
     };
   },
 
-  draw(ctx, state, { progress, elapsed, idle, colors }) {
+  draw(ctx, state, { progress, elapsed, idle, still, colors }) {
     const { rows, x, columnWidth, heights, step, dotHeight, streakWidth, speed } = state;
     const { dots, rate } = state;
     const { readout, field, textSize, space1, space2 } = state;
     const time = elapsed.enter / 1000 + idle; // s
     const shown = easeOutCubic(progress.enter);
-    const still = progress.enter === 1 && idle === 0; // reduced motion: nothing in the air
+    // `still`, with reduced motion: nothing in the air
     const capMiddle = textSize * 0.36; // from the baseline of the text to the middle of its capitals
     ctx.lineWidth = 1;
     ctx.font = state.font;

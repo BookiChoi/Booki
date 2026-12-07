@@ -133,11 +133,11 @@ export default defineFigure({
     };
   },
 
-  draw(ctx, state, { progress, idle, colors }) {
+  draw(ctx, state, { progress, idle, still, colors }) {
     const { width, left, top, base, column, lineX, weekdayY, weekendY, guideY } = state;
     const { textSize, tracking, space1, space2, roomy } = state;
     const shown = easeOutCubic(progress.enter);
-    const still = progress.enter === 1 && idle === 0; // reduced motion: all twelve months
+    // `still`, with reduced motion: all twelve months
     const time = still ? SCAN + GROW : idle % ROUND;
     // Months the scan line has reached; the readout shows the last of them.
     const reached = Math.min(Math.floor(time / PER_MONTH + 0.5), COUNT);

@@ -129,11 +129,11 @@ export default defineFigure({
     };
   },
 
-  draw(ctx, state, { progress, idle, colors }) {
+  draw(ctx, state, { progress, idle, still, colors }) {
     const { radius, cellX, cellY, gateX, lineY, opening, post, spacing } = state;
     const { textSize, tracking, space1, space2, cap } = state;
     const shown = easeOutCubic(progress.enter);
-    const still = progress.enter === 1 && idle === 0; // reduced motion: the full grid
+    // `still`, with reduced motion: the full grid
     const time = still ? ROUND : idle % ROUND;
     const since = time - LEAD; // s since the first check passed the gate
     const passed = still ? CHECKS : Math.min(Math.max(Math.floor(since * RATE) + 1, 0), CHECKS);

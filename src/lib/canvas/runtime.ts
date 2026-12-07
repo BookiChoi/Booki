@@ -58,6 +58,7 @@ function draw(player: Player) {
     start += duration;
   }
   frame.idle = Math.max(player.time - player.total, 0) / 1000;
+  frame.still = reducedMotion.matches;
 
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, width, height);
@@ -177,6 +178,7 @@ export async function mountFigure(canvas: HTMLCanvasElement, figure: Figure) {
       progress: { enter: 0, build: 0, event: 0, settle: 0 },
       elapsed: { enter: 0, build: 0, event: 0, settle: 0 },
       idle: 0,
+      still: false,
       colors: readColors(canvas),
     },
   });

@@ -80,7 +80,7 @@ export const SMALLEST_LATE_NIGHT_GAP = { month: '2025-12', points: 10.08 } as co
 /**
  * The gap between the weekend and the weekday share of late-night rides, in points, over the
  * twelve months together.
- * Source: outputs/q3, pooled result.
+ * Source: outputs/q3/q3_pooled_regression.csv (yellow cab: line 2, Uber / Lyft: line 7).
  */
 export const LATE_NIGHT_GAP = { yellowCab: 13.12, apps: 10.16 } as const;
 

@@ -181,7 +181,7 @@ Shared runtime (`src/lib/canvas/`) handles:
 A figure file (`src/figures/<name>.ts`) only defines:
 - `durations`: ms for each phase,
 - `setup({ width, height, compact, random })`: returns the positions; runs again on resize,
-- `draw(ctx, state, { progress, elapsed, idle, colors })`: one frame, from its arguments only (no memory of earlier frames),
+- `draw(ctx, state, { progress, elapsed, idle, still, colors })`: one frame, from its arguments only (no memory of earlier frames). `still` is true for the one settled picture with reduced motion,
 - `ariaLabel`: what the figure shows.
 
 It is the default export, wrapped in `defineFigure`. The runtime loads the label font before a figure starts, so `draw` can use text right away.
