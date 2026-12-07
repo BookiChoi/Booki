@@ -22,12 +22,16 @@ Agents start the dev server in the background: `pnpm astro dev --background` (se
 Exists now:
 
 - `src/pages/index.astro`: landing page: hero, then the project list
-- `src/layouts/Layout.astro`: shared page shell (head, global styles, header, cursor). The head has the link preview meta: the site default title and description, or on detail pages the project title and the first sentence of the first result
+- `src/layouts/Layout.astro`: shared page shell (head, global styles, header, cursor). The head has the page title (`<title> | Booki Choi`, or the site title on the landing page), the canonical URL and the link preview meta: the site default title and description, or on detail pages the project title and the first sentence of the first result
 - `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`; on project detail pages also `( PROJECTS )`, left of `( ABOUT )`; on About `( EMAIL )` `( LINKEDIN )` `( GITHUB )` `( RESUME )` `( PROJECTS )` replace `( ABOUT )` (the contact links are in this file). Links that do not fit next to the logo wrap right aligned below it, and the About text starts below them. `( PROJECTS )` opens the landing page on the project list (`#projects`), not the hero. Same style and cursor rules as `( ABOUT )`
 - `src/components/LandingHero.astro`: "Booki"
 - `src/pages/about.astro`: About page. The copy is in `src/content/about.md` (final; paragraphs separated by an empty line). Edit the text only there.
 - `src/components/AboutSide.astro`: right column of About, `( TIMELINE )` and `( SKILLS )`. The text is at the top of the file
 - `public/og.png`: link preview image, 1200×627: a screenshot of the landing hero. Take it again when the hero changes
+- `public/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`: the `▲` of the header in `--color-ink` on `--color-white`. The files cannot read tokens: when a colour changes, make all three again
+- `public/robots.txt`: points to the sitemap, which `@astrojs/sitemap` writes at build time
+- `src/pages/404.astro`: page for addresses that do not exist, in the style of the landing, with a link to the project list. `noindex`
+- `src/components/PersonSchema.astro`: JSON-LD Person, in the head of the landing page and About
 - `public/CNAME`: the custom domain, `booki.works`
 - `public/resume.pdf`: the resume that `( RESUME )` opens. To update it, replace the file and keep the name
 - `src/pages/projects/[slug].astro`: project detail page, one per collection entry: hero, then the sections from the MDX body. Also the project colour → black switch

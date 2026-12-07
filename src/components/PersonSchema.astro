@@ -1,0 +1,13 @@
+---
+// Who the site is about, for search engines (JSON-LD). In the head of the landing page and About.
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Booki Choi',
+  url: 'https://booki.works',
+  jobTitle: 'Business & Data Analyst',
+  sameAs: ['https://www.linkedin.com/in/bookichoi', 'https://github.com/BookiChoi'],
+};
+---
+
+<script is:inline type="application/ld+json" set:html={JSON.stringify(person)} />

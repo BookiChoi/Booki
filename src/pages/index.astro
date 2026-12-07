@@ -1,10 +1,12 @@
 ---
 import LandingHero from '../components/LandingHero.astro';
+import PersonSchema from '../components/PersonSchema.astro';
 import ProjectList from '../components/ProjectList.astro';
 import Layout from '../layouts/Layout.astro';
 ---
 
 <Layout>
+  <PersonSchema slot="head" />
   <LandingHero />
   <ProjectList />
 </Layout>

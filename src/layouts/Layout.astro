@@ -12,6 +12,8 @@ interface Props {
   project?: string;
   /** Background of the page. Light if not set, the project colour if `project` is set. */
   surface?: 'dark' | 'project';
+  /** Keep the page out of search results: the 404 page. */
+  noindex?: boolean;
 }
 
 const {
@@ -19,12 +21,14 @@ const {
   description = 'Check what Booki did.',
   project,
   surface = project && 'project',
+  noindex = false,
 } = Astro.props;
 const base = import.meta.env.BASE_URL;
 
-// Link previews (LinkedIn, KakaoTalk, Slack). They need absolute URLs.
-const shareTitle = project && title ? title : 'Booki works. Proof attached.';
-const shareUrl = new URL(Astro.url.pathname, Astro.site);
+// Canonical URL and link previews (LinkedIn, KakaoTalk, Slack). They need absolute URLs.
+const siteTitle = 'Booki works. Proof attached.';
+const shareTitle = project && title ? title : siteTitle;
+const pageUrl = new URL(Astro.url.pathname, Astro.site);
 const shareImage = new URL(`${base}og.png`, Astro.site);
 
 // ES Allianz, from public/fonts. Declared here and not in tokens.css, so that the URLs carry the
@@ -47,10 +51,11 @@ const fontFaces = FONTS.map(
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title ? `${title} | Booki Choi` : 'Booki Choi'}</title>
+    <title>{title ? `${title} | Booki Choi` : siteTitle}</title>
     <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={pageUrl} />}
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={shareUrl} />
+    {!noindex && <meta property="og:url" content={pageUrl} />}
     <meta property="og:title" content={shareTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={shareImage} />
@@ -58,8 +63,11 @@ const fontFaces = FONTS.map(
     <meta property="og:image:height" content="627" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <link rel="icon" href={`${base}favicon.ico`} />
+    <link rel="icon" type="image/png" sizes="32x32" href={`${base}favicon-32.png`} />
+    <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
+    <link rel="sitemap" href={`${base}sitemap-index.xml`} />
     <style is:inline set:html={fontFaces} />
+    <slot name="head" />
   </head>
   <body>
     <Header />

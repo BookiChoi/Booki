@@ -1,10 +1,12 @@
 ---
 import AboutSide from '../components/AboutSide.astro';
+import PersonSchema from '../components/PersonSchema.astro';
 import { Content } from '../content/about.md';
 import Layout from '../layouts/Layout.astro';
 ---
 
 <Layout title="About">
+  <PersonSchema slot="head" />
   <article>
     <h1 class="visually-hidden">About</h1>
     <div class="copy" data-cursor-target>
