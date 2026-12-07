@@ -6,9 +6,10 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
 /*
  * Fig. 01 of Netflix. Main verb: overlay. Seven rows, one per genre, each with its six moves from
  * one half-year to the next as bars: up for a rise, down for a fall. A template of six dashed
- * boxes, what the rule needs (2 points or more, up then down, every time), goes down the rows
- * without a stop, and from the last back to the first. A bar that reaches into its box fits; the
- * result of a row stays once it is there. No row fits six times.
+ * boxes, what the rule needs (2 points or more, up then down, every time), goes down the rows.
+ * A bar that reaches into its box fits and takes the accent, and the row gets its result. No row
+ * fits six times. That is one round, and every round is the same: after a short hold the
+ * template goes back to the first row, the bars turn grey again and the results go.
  */
 
 const RANGE = 5; // points, up and down from the baseline of a row: one scale for all rows
@@ -47,16 +48,20 @@ const COLUMN_LABELS = transitions.map((transition) => {
   return [`${from}→`, to];
 });
 
-// The template, s: from one row to the next, without an end. Bars and results are there from
-// the first frame.
-const PER_ROW = 0.8;
-const SLIDE = 0.4; // onto its row
+// One round, s: the template goes down the rows, hold, back to the start. Under 6 s.
+const PER_ROW = 0.5;
+const SLIDE = 0.3; // onto the next row
+const LIGHT = 0.2; // the bars that fit, and the result
+const HOLD = 1.5;
+const BACK = 0.6; // to the start: template on the first row, grey bars, no results
+const BACK_AT = PER_ROW * (COUNT - 1) + LIGHT + HOLD;
+const ROUND = BACK_AT + BACK;
 const GHOST = 0.2; // with reduced motion: the templates of the other rows
 
 export default defineFigure({
   ariaLabel:
     'Seven rows, one per genre, each with six bars: how far its share of viewing moved from one half-year to the next, up or down. The rule needs 2 points or more, up then down, every time: six fits out of six. Crime & Thriller fits 2 of 6, Comedy & Romance 1 of 6, Sci-Fi & Fantasy 2 of 6, and Animation, Action & Adventure, Documentary & Reality and Kids & Family 0 of 6. Genres passed: 0 of 7.',
-  // The figure fades in, whole. The template runs from row to row, without an end.
+  // The figure fades in at the start of its round. Every round is the same.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 
   setup({ width, height }) {
@@ -98,10 +103,14 @@ export default defineFigure({
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: every row with its template and its result
     // The row the template is on, the row it came from, and how far it is.
-    const step = Math.floor(idle / PER_ROW);
-    const onRow = step % COUNT;
-    const fromRow = (onRow + COUNT - 1) % COUNT;
-    const slid = easeInOutCubic(clamp01((idle - step * PER_ROW) / SLIDE));
+    const time = idle % ROUND;
+    const back = easeInOutCubic(clamp01((time - BACK_AT) / BACK));
+    const goingBack = time > BACK_AT;
+    const leg = Math.min(Math.floor(time / PER_ROW), COUNT - 2); // from row `leg` to the next
+    const fromRow = goingBack ? COUNT - 1 : leg;
+    const toRow = goingBack ? 0 : leg + 1;
+    const slid = goingBack ? back : easeInOutCubic(clamp01((time - (leg + 1) * PER_ROW + SLIDE) / SLIDE));
+    const onRow = slid < 0.5 ? fromRow : toRow;
     const boxHeight = Math.round((RANGE - threshold) * unit);
     const boxTop = (row: number, i: number) =>
       ROWS[row].needs[i] > 0 ? rowY[row] - half : rowY[row] + Math.round(threshold * unit);
@@ -123,6 +132,8 @@ export default defineFigure({
     for (let row = 0; row < COUNT; row++) {
       const { label, mean, moves, fits, result } = ROWS[row];
       const y = rowY[row];
+      // How far the row is checked: once the template is on it, until the way back.
+      const lit = still ? 1 : clamp01((time - row * PER_ROW) / LIGHT) * (1 - back);
 
       // Name and average share; the baseline, and a guide at 2 points up and down.
       ctx.globalAlpha = shown;
@@ -151,7 +162,7 @@ export default defineFigure({
         for (let i = 0; i < STEPS; i++) {
           ctx.strokeRect(
             Math.round(columnX[i] - boxWidth / 2) + 0.5,
-            Math.round(still ? boxTop(row, i) : lerp(boxTop(fromRow, i), boxTop(row, i), slid)) + 0.5,
+            Math.round(still ? boxTop(row, i) : lerp(boxTop(fromRow, i), boxTop(toRow, i), slid)) + 0.5,
             boxWidth,
             boxHeight,
           );
@@ -166,16 +177,16 @@ export default defineFigure({
         ctx.fillStyle = colors.ink;
         ctx.globalAlpha = shown * 0.5;
         ctx.fillRect(barX, y, barWidth, -length);
-        if (fits[i]) {
+        if (fits[i] && lit > 0) {
           ctx.fillStyle = colors.accent;
-          ctx.globalAlpha = shown;
+          ctx.globalAlpha = shown * lit;
           ctx.fillRect(barX, y, barWidth, -length);
         }
       }
 
       // The result. Bright on the row the template is on.
-      {
-        ctx.globalAlpha = shown;
+      if (lit > 0) {
+        ctx.globalAlpha = shown * lit;
         ctx.fillStyle = row === onRow && !still ? colors.ink : colors.dim;
         ctx.fillText(result, state.resultX, y + cap / 2);
       }

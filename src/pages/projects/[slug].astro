@@ -34,42 +34,58 @@ const { Content } = await render(project);
     { rootMargin: '0px 0px -50% 0px' },
   ).observe(document.querySelector('.sections')!);
 
-  // One wheel or trackpad gesture moves exactly one screen. The CSS snap alone lets a fast fling
-  // pass over sections, so the wheel is taken over: the first move of a gesture goes to the next
-  // screen, and the rest of the gesture, with its inertia, is ignored. Keys, the scrollbar and
-  // touch keep the CSS snap. Same condition as the snap below.
+  // One wheel or trackpad gesture moves one screen. The CSS snap alone lets a fast fling pass
+  // over sections, so the wheel is taken over: the first input above a threshold goes to the next
+  // screen, and wheel input is then ignored for a fixed time. A trackpad keeps sending smaller
+  // and smaller deltas after that (inertia, without a pause): those are ignored too, until a
+  // delta is larger than the one before it, which is a new push. Keys, the scrollbar and touch
+  // keep the CSS snap. Same condition as the snap below.
   const paged = matchMedia('(width >= 1024px) and (prefers-reduced-motion: no-preference)');
   const screens = [...document.querySelectorAll<HTMLElement>('main > section, .sections > section')];
-  const LOCK = 600; // ms, a snap scroll
-  const QUIET = 150; // ms without wheel input: the gesture is over
-  const LEAST = 4; // px, a smaller move does not start anything
+  const LOCK = 700; // ms, wheel input ignored after a move
+  const LEAST = 4; // px, a smaller delta does not start a move
+  const RISE = 1.3; // a delta this many times the two before it is a new push, not inertia
+  const PUSH = 12; // px, and at least this large: a slow scroll jitters by a few px
+  const PAUSE = 200; // ms without wheel input: whatever comes next is a new gesture
+  const WATCH = 1000; // ms: a move that has not scrolled the page by then hands over to the browser
   const topOf = (screen: HTMLElement) => screen.getBoundingClientRect().top + scrollY;
   let lockedUntil = 0;
   let lastInput = 0;
-  let spent = false; // this gesture has moved its screen
-  let target = -1;
+  let lastSize = 0; // |deltaY| of the event before
+  let earlierSize = 0; // and of the one before that: a slow scroll jitters
+  let coasting = false; // the deltas since the last move are its inertia
+  let native = false; // the takeover failed once: the browser scrolls, with the CSS snap
 
   addEventListener(
     'wheel',
     (event) => {
-      if (!paged.matches || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      if (native || !paged.matches || event.ctrlKey) return;
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
       event.preventDefault();
       const now = performance.now();
-      if (now - lastInput > QUIET) spent = false;
+      const size = Math.abs(event.deltaY);
+      const fresh =
+        now - lastInput > PAUSE || (size >= PUSH && size > Math.max(lastSize, earlierSize) * RISE);
       lastInput = now;
-      if (spent || now < lockedUntil || Math.abs(event.deltaY) < LEAST) return;
-      // From the screen the last scroll went to, if it is still on its way; else the nearest.
-      let from = target;
-      if (from < 0 || now - lockedUntil > LOCK) {
-        from = 0;
-        for (let i = 1; i < screens.length; i++) {
-          if (Math.abs(topOf(screens[i]) - scrollY) < Math.abs(topOf(screens[from]) - scrollY)) from = i;
-        }
+      earlierSize = lastSize;
+      lastSize = size;
+      if (now < lockedUntil || size < LEAST || (coasting && !fresh)) return;
+
+      // From the screen the page is on, or nearest to.
+      let from = 0;
+      for (let i = 1; i < screens.length; i++) {
+        if (Math.abs(topOf(screens[i]) - scrollY) < Math.abs(topOf(screens[from]) - scrollY)) from = i;
       }
-      target = Math.min(Math.max(from + Math.sign(event.deltaY), 0), screens.length - 1);
-      spent = true;
+      const target = Math.min(Math.max(from + Math.sign(event.deltaY), 0), screens.length - 1);
+      coasting = true;
       lockedUntil = now + LOCK;
+      if (target === from) return;
+      const before = scrollY;
       scrollTo({ top: topOf(screens[target]), behavior: 'smooth' });
+      // Never a dead wheel: if the page did not move, stop taking the wheel over.
+      setTimeout(() => {
+        if (Math.abs(scrollY - before) < 1) native = true;
+      }, WATCH);
     },
     { passive: false },
   );

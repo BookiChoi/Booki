@@ -32,6 +32,7 @@ Rules learned while building Yellow Cap Fig. 01. Apply to every new figure, ever
 ## Always alive (user-approved 2026-12-07)
 - The complete, readable picture appears within ~2s of entering view and then stays. Never erase it and rebuild it.
 - No intro pass: the first frame is already the loop.
+- When the pass is the message (Netflix 01 and 02), the pass is the loop: every round is identical, from the state before the pass to the finished picture, a hold of ~1.5s, then a short morph back (no blank). Whole round <= ~6s.
 - Pointer interaction is allowed when it reinforces the message (e.g. pluckable strings).
 - After that something is always happening on top of the finished picture: particles flowing, a scan line or rider looping, a highlight moving from item to item, breathing. No blank screen, no still moment longer than ~2s.
 - If a sequence is needed: steps <= 1s each, whole cycle <= 6s, and the way back to the start is itself motion (a morph), never a fade to empty.
