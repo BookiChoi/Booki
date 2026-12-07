@@ -15,10 +15,10 @@ const COLUMNS = 92;
 const ROWS = Math.ceil(CELLS / COLUMNS); // 61; the last row is not full
 const FOUND = registration.noNumber;
 const TOTAL = CELLS.toLocaleString('en-US');
-// Listings per borough: its share of the 367, rounded to whole listings (85.8% of 367 = 314.9
-// -> 315, 6.8% -> 25, 5.2% -> 19, 2.2% -> 8). They add up to 367.
+// Listings per borough. Manhattan: 315, as verified. The others: their share of the 367, rounded
+// to whole listings (6.8% of 367 = 24.96 -> 25, 5.2% -> 19, 2.2% -> 8). Together: 367.
 const STACKS = Object.entries(registration.byBorough).map(([borough, share]) => ({
-  count: Math.round((share / 100) * FOUND),
+  count: borough === 'Manhattan' ? registration.manhattanCount : Math.round((share / 100) * FOUND),
   label: borough.toUpperCase(),
 }));
 const STACK_LABELS = STACKS.map(({ label, count }) => `${label}  ${count}`);
@@ -32,8 +32,9 @@ function sequence(seed: number) {
   let value = seed;
   return () => (value = (value * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 }
-// Which cells show no number, and which borough each belongs to, is for the eye only: the data
-// has the counts, not the place of a listing in this grid. In the order they join their stacks.
+// Where in the grid the cells that show no number are is for the eye only: the data has the
+// counts per borough, not the place of a listing in this grid. The stacks hold the verified
+// counts. In the order they join their stacks.
 const FOUND_CELLS = (() => {
   const next = sequence(11);
   const cells = new Set<number>();
