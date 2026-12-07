@@ -39,7 +39,7 @@ Exists now:
 - `src/styles/tokens.css`: the tokens the site uses, and the source of truth. Copied from `docs/design/tokens.css`, which stays as the original draft.
 - `src/styles/global.css`: base styles and the shared `.label` class
 - `public/fonts/`: ES Allianz files
-- `docs/design/`: `design.md` (spec), `tokens.css` (token draft), `animation-reference.md`, and the stills in `design-stills/` and `animation-reference-stills/`
+- `docs/design/`: `design.md` (spec), `tokens.css` (token draft), `figure-guide.md` (rules for every figure), `animation-reference.md`, and the stills in `design-stills/` and `animation-reference-stills/`
 - `.github/workflows/deploy.yml`: GitHub Pages deploy
 - `astro.config.mjs`, `tsconfig.json`, `package.json`, `AGENTS.md`
 
@@ -163,6 +163,8 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 - Caption format: `Fig. 0X Title. One or two sentences.` The caption is DOM text, not canvas text.
 
 ## Canvas animation system
+
+Follow docs/design/figure-guide.md for every figure.
 
 Goal: **a new figure is one file.** The shared runtime handles everything that is not drawing.
 
