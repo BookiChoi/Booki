@@ -34,6 +34,7 @@ Exists now:
 - `src/components/Figure.astro`: canvas figure with caption: `<Figure name="demo" caption="Fig. 01 …" />`
 - `src/lib/canvas/`: shared canvas runtime: `figure.ts` (what a figure defines), `runtime.ts` (loop, visibility, size), `easing.ts`, `grid.ts` (grid lines that fade at the edges)
 - `src/figures/`: one file per figure, found by file name, no registration. `demo.ts` is an example, not site content.
+- `src/data/`: verified numbers for the figures, one file per project (`yellow-cap.ts`). Figures import their data from here and add no other number.
 - `src/pages/dev/[page].astro`: `/dev/figures` shows every figure in every project colour. Dev server only; not in the build.
 - `src/lib/ink-mask.ts`: hit test between the cursor dot and the actual letter shapes
 - `src/styles/tokens.css`: the tokens the site uses, and the source of truth. Copied from `docs/design/tokens.css`, which stays as the original draft.

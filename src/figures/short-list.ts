@@ -1,4 +1,4 @@
-// Shape fitted to verified anchors; TODO replace with real per-zone shares from BA-Portfolio
+import { APPS, CUMULATIVE_SHARE, YELLOW_CAB, ZONES, ZONES_FOR_80, type Fleet } from '../data/yellow-cap';
 import { clamp01, easeOutCubic, lerp } from '../lib/canvas/easing';
 import { defineFigure } from '../lib/canvas/figure';
 
@@ -8,63 +8,28 @@ import { defineFigure } from '../lib/canvas/figure';
  * fade at the bottom of each pile while new ones land on top, so the piles keep their shape.
  */
 
-const ZONES = 263;
-
-// Verified (BA-Portfolio Projects/nyc-taxi-trips, Oct 2025 – Sep 2026): [zones, share of pickups
-// in that many of the busiest zones].
-const YELLOW_ANCHORS = [[5, 0.1964], [17, 0.5], [36, 0.8], [ZONES, 1]] as const;
-const APP_ANCHORS = [[5, 0.0717], [128, 0.8], [ZONES, 1]] as const;
-const TAIL_LEVEL = 0.7; // level of the tail, as a share of its mean
-const YELLOW_80 = 36;
-const APP_80 = 128;
-
-/** x between `low` and `high` where the rising function `f` crosses 0. */
-function solve(f: (x: number) => number, low: number, high: number) {
-  for (let i = 0; i < 60; i++) {
-    const middle = (low + high) / 2;
-    if (f(middle) < 0) low = middle;
-    else high = middle;
-  }
-  return (low + high) / 2;
-}
-
-/** `first + first * ratio + ...`, `count` terms. */
-function sum(first: number, ratio: number, count: number) {
-  let total = 0;
-  for (let i = 0; i < count; i++, first *= ratio) total += first;
-  return total;
-}
+const YELLOW_80 = ZONES_FOR_80[YELLOW_CAB];
+const APP_80 = ZONES_FOR_80[APPS];
 
 /**
- * Share of each zone, falling from zone to zone, that adds up to every anchor exactly. Each
- * stretch between two anchors falls at a constant rate; the first two stretches share one rate.
- * The last stretch falls toward a level instead of zero. That level is an assumption, not data:
- * the anchors only give the total of the tail, not how it is spread.
+ * Share of each zone, from the cumulative table. Between two rows of the table the zones share
+ * the rise evenly.
+ * TODO: replace with the full 263-row CSV if exported
  */
-function fitShares(anchors: readonly (readonly [number, number])[]) {
+function zoneShares(fleet: Fleet) {
   const shares = new Float64Array(ZONES);
-  const [[n1, s1], [end2, c2]] = anchors;
-  const n2 = end2 - n1;
-  const ratio = solve((q) => sum(q ** n1, q, n2) / sum(1, q, n1) - (c2 - s1) / s1, 0.5, 1);
-  let share = s1 / sum(1, ratio, n1);
-  for (let zone = 0; zone < end2; zone++, share *= ratio) shares[zone] = share;
-
-  for (let i = 2; i < anchors.length; i++) {
-    const start = anchors[i - 1][0];
-    const count = anchors[i][0] - start;
-    const target = anchors[i][1] - anchors[i - 1][1];
-    const level = i === anchors.length - 1 ? (TAIL_LEVEL * target) / count : 0;
-    const drop = shares[start - 1] - level;
-    const q = solve((x) => count * level + sum(drop * x, x, count) - target, 0, 1);
-    share = drop * q;
-    for (let zone = start; zone < start + count; zone++, share *= q) shares[zone] = level + share;
+  for (let i = 1; i < CUMULATIVE_SHARE.length; i++) {
+    const from = CUMULATIVE_SHARE[i - 1];
+    const to = CUMULATIVE_SHARE[i];
+    const each = (to[fleet] - from[fleet]) / 100 / (to[0] - from[0]);
+    for (let zone = from[0]; zone < to[0]; zone++) shares[zone] = each;
   }
   return shares;
 }
 
 const ROWS = [
-  { label: 'YELLOW CAB', shares: fitShares(YELLOW_ANCHORS), bracket: YELLOW_80, value: '036' },
-  { label: 'UBER / LYFT', shares: fitShares(APP_ANCHORS), bracket: APP_80, value: '128' },
+  { label: 'YELLOW CAB', shares: zoneShares(YELLOW_CAB), bracket: YELLOW_80, value: '036' },
+  { label: 'UBER / LYFT', shares: zoneShares(APPS), bracket: APP_80, value: '128' },
 ];
 
 const LIFE = 32; // s, a pickup stays in its pile

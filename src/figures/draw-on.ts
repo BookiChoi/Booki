@@ -1,3 +1,4 @@
+import { APPS, CUMULATIVE_SHARE, YELLOW_CAB, ZONES, ZONES_FOR_80, type Fleet } from '../data/yellow-cap';
 import { clamp01, easeInOutCubic, easeOutCubic, lerp } from '../lib/canvas/easing';
 import { defineFigure } from '../lib/canvas/figure';
 
@@ -7,40 +8,26 @@ import { defineFigure } from '../lib/canvas/figure';
  * Uber / Lyft curve climbs slowly. The drawing holds, erases from the left, and starts again.
  */
 
-// Verified (BA-Portfolio main 69b1905, outputs/q1/q1_cumulative_share.csv, Oct 2025 – Sep 2026):
-// cumulative share of pickups (%) in the busiest `rank` zones. Straight lines between these points.
-// TODO: replace with the full 263-row CSV if exported
-const TABLE = [
-  // rank, yellow cab, Uber / Lyft
-  [0, 0, 0],
-  [1, 4.47, 1.95],
-  [2, 8.58, 3.54],
-  [3, 12.58, 4.85],
-  [4, 16.57, 6.03],
-  [5, 19.64, 7.17],
-  [6, 22.68, 8.3],
-  [7, 25.59, 9.43],
-  [8, 28.47, 10.55],
-  [9, 31.09, 11.59],
-  [10, 33.69, 12.61],
-  [17, 50.95, 19.47],
-  [20, 57.12, 22.2],
-  [36, 80.72, 35.08],
-  [50, 90.24, 44.59],
-  [60, 93.07, 50.49],
-  [100, 97.56, 70.14],
-  [128, 98.62, 80.17],
-  [150, 99.12, 86.43],
-  [200, 99.83, 96.56],
-  [263, 100, 100],
-] as const;
+const TABLE = CUMULATIVE_SHARE; // straight lines between its rows, nothing in between
 
 const FIRST = 1;
-const LAST = 263;
+const LAST = ZONES;
 const TOP_FIVE = 5;
 const SERIES = [
-  { label: 'YELLOW CAB', column: 1, at80: 36, at80Label: '036', labelRank: 60, shown: 0.5 },
-  { label: 'UBER / LYFT', column: 2, at80: 128, at80Label: '128', labelRank: 100, shown: 0.25 },
+  {
+    label: 'YELLOW CAB',
+    column: YELLOW_CAB,
+    at80: ZONES_FOR_80[YELLOW_CAB],
+    at80Label: '036',
+    labelRank: 60, // the name of the curve sits below it here
+  },
+  {
+    label: 'UBER / LYFT',
+    column: APPS,
+    at80: ZONES_FOR_80[APPS],
+    at80Label: '128',
+    labelRank: 100,
+  },
 ] as const;
 const GUIDES = [
   { share: 80, label: '80%', alpha: 0.6 },
@@ -48,7 +35,7 @@ const GUIDES = [
 ];
 
 /** Share (%) at any rank: a straight line between the two table points around it. */
-function shareAt(rank: number, column: 1 | 2) {
+function shareAt(rank: number, column: Fleet) {
   let i = 1;
   while (i < TABLE.length - 1 && TABLE[i][0] < rank) i++;
   const [fromRank, toRank] = [TABLE[i - 1][0], TABLE[i][0]];
@@ -114,9 +101,9 @@ export default defineFigure({
     // there, and then neither is drawn.
     const fiveX = x(TOP_FIVE);
     const labelX = fiveX + space5;
-    const roomTop = y(shareAt(TOP_FIVE + (space5 / width) * (LAST - FIRST), 1)) + space1;
+    const roomTop = y(shareAt(TOP_FIVE + (space5 / width) * (LAST - FIRST), YELLOW_CAB)) + space1;
     const roomBottom =
-      y(shareAt(TOP_FIVE + ((space5 + textSize * LABEL_WIDTH) / width) * (LAST - FIRST), 2)) -
+      y(shareAt(TOP_FIVE + ((space5 + textSize * LABEL_WIDTH) / width) * (LAST - FIRST), APPS)) -
       space1;
     return {
       ...tokens,
@@ -138,7 +125,7 @@ export default defineFigure({
       labelY: roomBottom - roomTop >= textSize + space2 ? (roomTop + roomBottom + textSize) / 2 : 0,
       dash: [space1, space1],
       solid: [] as number[],
-      readout: { rank: -1, values: ['', '', ''] },
+      readout: { row: -1, values: ['', '', ''] },
       x,
       y,
     };
@@ -259,22 +246,28 @@ export default defineFigure({
       ctx.fillText(label, state.curveLabelX[s], state.curveLabelY[s] + space2 * 2 + textSize);
     }
 
-    // Readout: dim key, bright value. The values are those at the riders' rank.
-    const rank = Math.floor(to);
-    if (rank !== readout.rank) {
-      readout.rank = rank;
-      readout.values[0] = String(rank).padStart(3, '0');
-      readout.values[1] = `${shareAt(rank, 1).toFixed(2)}%`;
-      readout.values[2] = `${shareAt(rank, 2).toFixed(2)}%`;
+    // Readout: dim key, bright value. It shows the last row of the table that the riders have
+    // passed, and holds it until the next: only numbers that are in the data.
+    let row = 1;
+    while (row < TABLE.length - 1 && TABLE[row + 1][0] <= to) row++;
+    if (row !== readout.row) {
+      readout.row = row;
+      readout.values[0] = String(TABLE[row][0]).padStart(3, '0');
+      readout.values[1] = `${TABLE[row][YELLOW_CAB].toFixed(2)}%`;
+      readout.values[2] = `${TABLE[row][APPS].toFixed(2)}%`;
     }
     const valueX = textSize * 9;
     ctx.globalAlpha = shown;
-    for (let row = 0; row < 4; row++) {
-      const rowY = textSize + row * (textSize + space2);
+    for (let line = 0; line < 4; line++) {
+      const rowY = textSize + line * (textSize + space2);
       ctx.fillStyle = colors.dim;
-      ctx.fillText(row === 0 ? 'ZONE RANK' : row === 3 ? '80% AT' : SERIES[row - 1].label, 0, rowY);
+      ctx.fillText(
+        line === 0 ? 'ZONE RANK' : line === 3 ? '80% AT' : SERIES[line - 1].label,
+        0,
+        rowY,
+      );
       ctx.fillStyle = colors.ink;
-      ctx.fillText(row === 3 ? '036 / 128' : readout.values[row], valueX, rowY);
+      ctx.fillText(line === 3 ? '036 / 128' : readout.values[line], valueX, rowY);
     }
   },
 });
