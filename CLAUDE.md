@@ -27,7 +27,7 @@ Exists now:
 - `src/components/LandingHero.astro`: "Booki"
 - `src/pages/about.astro`: About page. The copy is in `src/content/about.md` (final; paragraphs separated by an empty line). Edit the text only there.
 - `src/pages/projects/[slug].astro`: project detail page, one per collection entry: hero, then the sections from the MDX body. Also the project colour → black switch
-- `src/components/ProjectHero.astro`: detail hero: index, title, category
+- `src/components/ProjectHero.astro`: detail hero: index, title
 - `src/components/ProjectSection.astro`, `src/components/Read.astro`, `src/components/Pull.astro`, `src/components/Credit.astro`: `<Section>`, `<Read>`, `<Pull>` and `<Credit>` in the project MDX files (no import needed)
 - `src/components/ProjectList.astro`: project card carousel, and the white → black switch
 - `src/content.config.ts`, `src/content/projects/<slug>.mdx`: the projects collection (placeholder text and categories so far)
@@ -88,11 +88,11 @@ Exists now:
 |---|---|---|
 | `/` | Landing hero ("Booki", white), then the project list on scroll: tilted project cards in a horizontal carousel on black | light → dark list |
 | `/about` | About text from `src/content/about.md`, 100px, left aligned. Normal scroll, no animation | light |
-| `/projects/[slug]` | Hero: full-screen solid colour + big title, index `01` left, category `( BUSINESS )` right, colours differ per project. Then sections on black: text left, Canvas figure right | per-project hero, then **dark** |
+| `/projects/[slug]` | Hero: full-screen solid colour + big title, index `01` left, colours differ per project. Then sections on black: text left, Canvas figure right | per-project hero, then **dark** |
 | `/skills` | On hold. Do not build until I say so. | — |
 
 - 4 projects (netflix, airbnb, yellow-cap, online-retail). Skeleton only for now: frontmatter + placeholder text, no real content yet. The number and kind of sections differ per project, so sections come from the MDX body, not a fixed template.
-- Project list carousel (`docs/design/design.md` §6): cards sit in a horizontal infinite loop; a hovered project card pops forward (moves up by `--card-hover-lift`, same size, higher z-index, as in Figma 663); clicking a card opens its detail page. Each card has a slightly different tilt and they overlap. Keep the **flat, tilted-paper look**; no 3D (no perspective or rotateY). Card images per project are AI-generated (flat paper/poster look, no 3D render look). Size and tilts are tokens measured from Figma 663; all cards are evenly spaced (`--card-interval`). No category label on the list (`category` stays in the frontmatter for the detail hero). With reduced motion: no autoplay, horizontal scroll only, each project once.
+- Project list carousel (`docs/design/design.md` §6): cards sit in a horizontal infinite loop; a hovered project card pops forward (moves up by `--card-hover-lift`, same size, higher z-index, as in Figma 663); clicking a card opens its detail page. Each card has a slightly different tilt and they overlap. Keep the **flat, tilted-paper look**; no 3D (no perspective or rotateY). Card images per project are AI-generated (flat paper/poster look, no 3D render look). Size and tilts are tokens measured from Figma 663; all cards are evenly spaced (`--card-interval`). No category label on the list or on the detail hero (`category` stays in the frontmatter, not rendered). With reduced motion: no autoplay, horizontal scroll only, each project once.
 - Carousel loop: only the projects in the collection, sorted by `order`. To add a project to the list, add `src/content/projects/<slug>.mdx` and its card PNG in `src/assets/cards/`; no code changes. Its detail page also needs its colours in `src/styles/tokens.css` (`[data-project="<slug>"]`). When the projects are too few to fill the window, the script repeats the whole set, so a project can be on screen twice. The copies are `aria-hidden` and not in the tab order.
 - Carousel motion: one hand-written rAF loop in `ProjectList.astro`, a 2D port of the old site's book row. Constants are at the top of the script.
   - Enter: when the list covers half the viewport, the cards rise from below, left to right. It replays after the list has fully left the screen.
@@ -116,32 +116,32 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 
 - **The dot never hides text. Everywhere, always** (owner). Wherever the dot overlaps text (body, labels, links, HUD, captions, header, buttons, text in images), the text stays readable. Two mechanisms in `Cursor.astro`:
   - Targets (`data-cursor-target`): a recoloured copy of the text on top of the dot, clipped to the dot. These are the colour rules below; keep them.
-  - All other text on dark and project colour pages: a lens under the dot (`--cursor-lens`, a `backdrop-filter`) turns the page there into black and white, and the dot is blended onto it (`--cursor-blend`). The background under the dot takes the colour of the dot; text shows black on dark pages and white on the detail hero. It also covers canvas text and the cards.
+  - Project list: the white dot is a difference blend; it inverts whatever is under it. No lens.
+  - All other text on detail pages (hero and black sections): a lens under the dot (`--cursor-lens`, a `backdrop-filter`) turns the page there into black and white, and the dot is blended onto it (`--cursor-blend`). The background under the dot takes the colour of the dot; text shows black on dark pages and white on the detail hero. It also covers canvas text and the cards.
   - Light pages (landing, About) have no lens: every text there must be a target. New text on any page: check it under the dot.
 
-- Dot: 25px. Colour by screen: landing, project list `--cursor-color` (#FF0000); About #000000 (`about.astro` overrides `--cursor-color`); detail hero `--project-fg`; detail sections (black) `--project-accent`.
+- Dot: 25px. Colour by screen: landing `--cursor-color` (#FF0000); project list `--cursor-list-color` (#FFFFFF) with `mix-blend-mode: difference`, so it is white on black and inverts the cards; About #000000 (`about.astro` overrides `--cursor-color`); detail hero `--project-fg`; detail sections (black) `--project-accent`.
 - Large display text ("Booki"): on hover the dot turns #000000, the whole text turns #FF3E21, and only the part under the dot shows #00C1DE. Implement the overlap with a cyan copy of the text on top, clipped by `clip-path: circle()` at the cursor position (`mix-blend-mode` can't produce exact colours). On the detail hero title (`data-cursor-target="title"`): the dot turns `--cursor-title-color` (#FFFFFF), the part of the title under it shows `--project-bg`, and the rest stays `--project-fg`. Elsewhere on the hero the dot is `--project-fg`.
 - Hover starts when the dot circle overlaps the actual ink of a letter (or the `▲`), not its box. Then the whole text changes.
 - `▲` and `( ABOUT )` on light pages: same three-colour effect as the large text, dot still 25px. The dot sits above the header so it is not blended.
-- `▲` and `( ABOUT )` on black pages: the dot keeps its colour, the part of the text under it turns #000000, and the rest takes the hover colour (#FF3E21 on the project list, `--project-accent` on detail pages). Set by the `data-surface="dark"` tokens.
+- `▲` and `( ABOUT )` on black pages: the dot keeps its colour, the part of the text under it turns #000000, and the rest takes the hover colour (#FF3E21 on the project list, where the dot is white, `--project-accent` on detail pages). Set by the `data-surface="dark"` tokens.
 - `▲` and `( ABOUT )` on the detail hero: dot and text are both `--project-fg`; only the part of the text under the dot turns `--project-bg`.
 - About text: same ink hit test. The dot stays #000000 and the part of the text under it turns `--cursor-text-overlap-color` (#FFFFFF); the rest keeps its colour. A target can override `--cursor-hover-text` and `--cursor-overlap-color` in its own styles.
 - `( READ )` / `( CLOSE )`: same as the header links on black pages. The part under the dot turns #000000, the rest `--project-accent`.
-- Other small labels (category labels): only the text colour changes on hover (`--project-accent` on black pages).
-- Project list cards: no cursor effect; the card reacts instead. By the rule above, the dot shows black on a card and the card text under it shows in the dot colour.
+- Project list cards: no cursor effect; the card reacts instead. The white difference dot inverts the card and its text under it, so both stay readable.
 - `cursor: none` + one `position: fixed` element moved with `transform` in rAF. Disable on touch devices (`pointer: coarse`).
 
 ## Responsive
 
 - No mobile design. Desktop layout is the reference; keep it fluid with the `vw`/`clamp()` type tokens.
 - Below the stack breakpoint (proposed 1024px, `src/styles/tokens.css`), the detail page stacks **text above figure**, figure full width. Reduce particle counts in figures by about half there.
-- Detail hero: title, index and side insets scale with the window at the 1920 ratio, with no minimum size. The 12px category label does not scale; below 1024px it moves from the right edge to below the title, centred.
+- Detail hero: title, index and side insets scale with the window at the 1920 ratio, with no minimum size.
 - About: text size, side insets and top distance scale with the window at the 1920 ratio, with no minimum size.
 - Other pages: keep the same layout, just scaled. Ask me before inventing a mobile-specific layout.
 
 ## Project detail page
 
-- Hero: title from `heroTitle` in the frontmatter (with `\n` for a line break), or `title` if it is not set; index from `order`; label from `category`. No entrance animation.
+- Hero: title from `heroTitle` in the frontmatter (with `\n` for a line break), or `title` if it is not set; index from `order`. No category label (owner). No entrance animation.
 - The page snaps like the landing: the hero and each section are one full screen (CSS `scroll-snap-type: y mandatory` in `[slug].astro`). No snap below 1024px or with reduced motion. Text and figure scroll together; no pinning, no scroll-scrubbing.
 - **Content rule: a section must fit one screen, also with `( READ )` open.** Result: 1–3 sentences. `<Read>`: 2–3 short paragraphs, then one `<Pull>` and one `<Credit>`. The dev server warns in the browser console when a section is taller than the window. In a low window the figure gets smaller, the text does not.
 - Hero → sections: when the first section passes half the viewport, the background fades to black (`--surface-fade`), and the header and cursor take `--project-accent`. Instant with reduced motion.

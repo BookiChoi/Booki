@@ -3,7 +3,7 @@
 // `data-cursor-target="title"` (detail hero title): the dot takes its own colour, --cursor-title-color.
 // Layers: page and header < lens < dot < recoloured copies of the targets, clipped to the dot.
 // The dot never hides text. Targets have their recoloured copies. On dark and project colour
-// pages the lens covers all other text, also text drawn on a canvas: it turns the page under the
+// pages (not the project list, where the dot inverts the page) the lens covers all other text, also text drawn on a canvas: it turns the page under the
 // dot into black and white, and the dot is blended onto that, so the background takes the
 // colour of the dot and the text stays in a contrasting colour.
 ---
@@ -141,6 +141,11 @@
 
     .cursor {
       background: var(--cursor-color);
+    }
+
+    /* Project list: the white dot is blended as a difference and inverts what is under it. */
+    [data-surface='dark']:not([data-project]) .cursor {
+      mix-blend-mode: var(--cursor-blend);
     }
 
     /* Dark and project colour pages: the lens makes the page under the dot black and white,

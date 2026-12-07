@@ -14,12 +14,12 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 const { project } = Astro.props;
-const { title, heroTitle, order, category } = project.data;
+const { title, heroTitle, order } = project.data;
 const { Content } = await render(project);
 ---
 
 <Layout title={title} project={project.id}>
-  <ProjectHero title={heroTitle ?? title} order={order} category={category} />
+  <ProjectHero title={heroTitle ?? title} order={order} />
   <div class="sections">
     <Content components={{ Section: ProjectSection, Read, Pull, Credit }} />
   </div>

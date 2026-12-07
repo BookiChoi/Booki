@@ -15,7 +15,7 @@ Figma Variables 없음 → 값은 프레임 속성(get_design_context)이나 렌
 | **Landing** | 649 (기본), 651 (커서 hover 상태) | 흰 배경, 가운데 "Booki" ExtraBold. 빨간 점 = **커스텀 커서** (§5) | 01, 02, u1 |
 | **About** | 659 | 흰 배경, Medium 100px 긴 본문. 최종 문구는 `src/content/about.md` (Figma 텍스트는 자리채움) | 03, u2 |
 | **Project list** | 663 | 검정 배경, 카드(파일)들이 기울어진 채로 가로 **캐러셀**. 예시 이미지는 흰 종이지만 실제로는 Netflix, NYC, Airbnb 등 프로젝트 카드. 우측 중앙 `( DATA )` 카테고리 라벨은 사이트에서 뺌 (사용자 결정) | u3 |
-| **Project detail – 첫 화면 (hero)** | 667 Netflix, 668 Airbnb, 672 Yellow Cap, 673 Online retail | 풀스크린 단색 배경 + 큰 제목, 좌 인덱스 `01`, 우 카테고리 `( BUSINESS )`. **프로젝트마다 배경색/글자색 다름**. 커서 색 = 글자색 | 04, 05, u4 |
+| **Project detail – 첫 화면 (hero)** | 667 Netflix, 668 Airbnb, 672 Yellow Cap, 673 Online retail | 풀스크린 단색 배경 + 큰 제목, 좌 인덱스 `01`. Figma의 우측 카테고리 `( BUSINESS )`는 사이트에서 뺌 (사용자 결정). **프로젝트마다 배경색/글자색 다름**. 커서 색 = 글자색 | 04, 05, u4 |
 | **Project detail – 섹션** | 669, 674, 675, 676 | 검정 배경. 좌측 텍스트(번호 `001`, 제목, 본문, `( READ )`), 우측 애니메이션 figure. **섹션 구성은 프로젝트마다 다름**. figure 크기/위치는 "이런 느낌" 수준의 대략 배치 (화면 밖으로 넘친 것도 의도 아님) | 06, 07, u5 |
 | Skills | 없음 | **보류** (사용자 결정) | – |
 | (참고) 스크린샷 7장 | 572:440–446 | 캔버스에 붙여둔 레퍼런스 | – |
@@ -69,7 +69,7 @@ figure 내부(그리드 8% white, dim 40% white)는 Figma에 없어서 animation
 ## 4. 간격 / 레이아웃
 
 - **좌우 대칭**으로 정리 (Figma 좌 50 / 우 33은 대략 배치였음, 사용자 확인). 콘텐츠 인셋 양쪽 48px(`--page-inset` = `--space-7`, 50에서 반올림), 상단 크롬(▲ 로고, `( ABOUT )`) 인셋 양쪽 24px(`--chrome-inset`, 23/33에서 정리). 로고 27px.
-- hero: 인덱스 좌측 세로 중앙, 카테고리 라벨 우측 세로 중앙, 제목 정중앙. 제목은 NETFLIX, AIRBNB, THE YELLOW / CAP, ONLINE / RETAIL (668, 673은 프레임을 못 읽어 사용자 확인으로 정함). 등장 애니메이션 없음.
+- hero: 인덱스 좌측 세로 중앙, 제목 정중앙. 카테고리 라벨 없음 (사용자 결정). 제목은 NETFLIX, AIRBNB, THE YELLOW / CAP, ONLINE / RETAIL (668, 673은 프레임을 못 읽어 사용자 확인으로 정함). 등장 애니메이션 없음.
 - About: 왼쪽 정렬, 첫 줄 대문자 윗변 y302(`--about-top`), 글 너비 약 1280px(`--about-measure`), 줄 간격 107px(`--leading-about`). 전부 스틸에서 측정. 문단 사이 한 줄, 글 아래 160px은 Figma에 없어 정한 값. 자간은 -3%(`--tracking-about`, 사용자 결정, Figma는 -6%). 좁은 창에서는 최소 크기 없이 1920 비율로 줄어듦 (사용자 결정).
 - 섹션 구현: 번호와 제목 사이, 본문 위치는 토큰(`--section-*`). 텍스트 컬럼은 좁은 창에서 줄어들고(최소 288px), 1920보다 넓은 창에서는 전체를 1920 너비로 가운데 둠. 1024px 미만에서는 글 아래에 figure.
 - 섹션 글자 위계 (사용자 결정, Figma와 다름. 차분하고 여백이 있게): 번호 `001` `--text-dim`(같은 줄 오른쪽 끝에 `( READ )`), 아래 24px → 두 톤 제목(`title`은 `--text-strong`, `titleRest`는 `--text-title-rest`, 항상 새 줄), 아래 32px → 결과 `--text-lede`, 아래 40px → `<Read>` 글 `--text-body`(결과보다 밝음, 문단 간격 1em, 최대 34em) → `<Pull>` 펀치라인 한 줄(32px, Extrabold, `--text-strong`, 위 40px) → `<Credit>` 출처 한 줄(12px, `--text-dim`, 위 24px). 굵은 강조는 Extrabold, `--text-strong`, 섹션당 1~3개. 캡션은 `Fig. 0X 제목.`만 `--text-strong`, 나머지는 `--text-dim`, 행간 1.5, 최대 34em.
@@ -83,14 +83,16 @@ figure 내부(그리드 8% white, dim 40% white)는 Figma에 없어서 animation
 색
 | 화면 | 커서 기본색 |
 |---|---|
-| 랜딩, 프로젝트 리스트 | #FF0000 (`--cursor-color`) |
+| 랜딩 | #FF0000 (`--cursor-color`) |
+| 프로젝트 리스트 | #FFFFFF (`--cursor-list-color`) + `mix-blend-mode: difference` — 검정 위에서 흰색, 카드 위에서는 반전 (사용자 결정) |
 | About | #000000 — 사용자 결정 (Figma는 빨간 점) |
 | 디테일 hero | 글자색 (`--project-fg`) — 사용자 지정 |
 | 디테일 섹션 (검정) | 프로젝트 악센트 (`--project-accent`) — 추천안 채택 |
 
 **규칙: 점은 어떤 글자도 가리지 않는다. 모든 화면에서 항상** (사용자 결정). 점이 글자(본문, 라벨, 링크, HUD, 캡션, 헤더, 버튼, 이미지 속 글자)와 겹쳐도 글자는 읽혀야 한다.
 - 아래 hover 효과가 정해진 글자(`data-cursor-target`)는 그 색 규칙을 그대로 쓴다: 점 위에 색을 바꾼 복제 텍스트를 올리고 점 모양으로 자른다.
-- 그 외 모든 글자(검정 페이지, 디테일 hero): 점 아래에 렌즈(`backdrop-filter`, `--cursor-lens`)를 두어 그 자리의 화면을 흑백으로 바꾸고, 점을 그 위에 블렌드한다(`--cursor-blend`). 점 안의 배경은 점 색 그대로, 글자는 검정 페이지에서 검정, 디테일 hero에서 흰색으로 보인다. canvas에 그린 글자와 카드 이미지에도 적용된다.
+- 프로젝트 리스트: 흰 점을 difference로 섞어 점 아래의 모든 것이 반전된다. 렌즈 없음.
+- 그 외 모든 글자(디테일 hero, 디테일의 검정 섹션): 점 아래에 렌즈(`backdrop-filter`, `--cursor-lens`)를 두어 그 자리의 화면을 흑백으로 바꾸고, 점을 그 위에 블렌드한다(`--cursor-blend`). 점 안의 배경은 점 색 그대로, 글자는 검정 페이지에서 검정, 디테일 hero에서 흰색으로 보인다. canvas에 그린 글자와 카드 이미지에도 적용된다.
 - 라이트 페이지(랜딩, About)에는 렌즈가 없다. 그곳의 글자는 모두 target이어야 한다.
 
 hover 효과 (사용자 설명 + 추천안 채택)
@@ -102,8 +104,7 @@ hover 효과 (사용자 설명 + 추천안 채택)
 - **`▲`, `( ABOUT )` (디테일 hero)**: 점과 글자가 같은 색이라, 점과 겹친 글자만 배경색(`--project-bg`)으로 바뀜 (사용자 결정).
 - **About 본문**: 점은 #000000 그대로이고, 글자 모양에 닿으면 점과 겹친 글자만 #FFFFFF(`--cursor-text-overlap-color`). 나머지 글자색은 그대로 (사용자 결정).
 - **`( READ )`**: 검정 페이지의 헤더 링크와 같은 겹침 효과. 점은 `--project-accent`, 점과 겹친 글자는 #000000, 나머지 글자는 `--project-accent` (사용자 결정).
-- **그 외 작은 라벨** (카테고리 라벨): 글자색만 hover색으로(검정 페이지 `--project-accent`).
-- 프로젝트 리스트 카드: 커서 효과 없음, 카드 자체 반응(§6). 단, 위 규칙에 따라 카드 위에서는 점이 검정으로 보이고 점과 겹친 카드 글자는 점 색(#FF0000)으로 보인다.
+- 프로젝트 리스트 카드: 커서 효과 없음, 카드 자체 반응(§6). 흰 점이 difference로 섞여 점 아래의 카드와 글자가 반전되어 둘 다 읽힌다.
 
 구현
 - `cursor: none` + `position: fixed` 원 하나, `pointermove` → rAF로 `transform`만 갱신.
@@ -124,11 +125,11 @@ hover 효과 (사용자 설명 + 추천안 채택)
 - **휠**: 가로 휠은 캐러셀을 움직이고 멈추면 정렬, 세로 휠은 페이지 스크롤.
 - **카드 이미지는 프로젝트별로 AI 생성** (Netflix, NYC/Airbnb, Yellow Cap, Online retail). 기준: u3처럼 흰 종이/포스터 느낌, 상단에 큰 타이포, 반투명 레이어, 평면 사진 질감. 3D 렌더 느낌 금지. 생성은 별도 작업.
 - `prefers-reduced-motion`이면 자동 흐름 끄고 가로 스크롤만 (프로젝트마다 한 장).
-- 우측 카테고리 라벨(`( DATA )`)은 없음 (사용자 결정). `category`는 디테일 hero용으로 frontmatter에 유지.
+- 우측 카테고리 라벨(`( DATA )`)은 없음 (사용자 결정). 디테일 hero에도 없음. `category`는 frontmatter에만 남기고 화면에 그리지 않음.
 
 ## 7. 화면 전환 (추천안 채택)
 
-- 랜딩(흰색) → 리스트(검정): 리스트 섹션이 화면 절반을 넘으면 배경을 `--surface-fade`(500ms)로 페이드. 커서 색은 그대로 #FF0000. reduced-motion이면 즉시 전환.
+- 랜딩(흰색) → 리스트(검정): 리스트 섹션이 화면 절반을 넘으면 배경을 `--surface-fade`(500ms)로 페이드. 커서는 빨강(#FF0000)에서 흰색 difference 점으로 바뀜. reduced-motion이면 즉시 전환.
 - 디테일 hero(프로젝트 색) → 섹션(검정): 첫 섹션이 화면 절반을 넘으면 같은 방식으로 페이드. 헤더와 커서는 `--project-accent`로 바뀜 (사용자 결정).
 - 랜딩 ↔ 리스트 스냅: 각각 한 화면이고, 스크롤은 항상 둘 중 하나에서 멈춤 (CSS `scroll-snap-type: y mandatory`, 이 규칙은 `index.astro`에). reduced-motion이면 스냅 없이 일반 스크롤.
 - 디테일 페이지 스냅: hero와 각 섹션이 한 화면이고, 스크롤은 항상 그중 하나에서 멈춤 (사용자 결정). `( READ )`를 열어도 한 화면 안에 들어와야 함. figure 높이는 창 높이를 따라감. 1024px 미만이거나 reduced-motion이면 스냅 없음.

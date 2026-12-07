@@ -32,9 +32,10 @@
   --cursor-overlap-color: #00c1de; /* part of text under the black dot */
   --cursor-text-overlap-color: var(--color-white); /* part of the about text under the black dot */
   --cursor-title-color: var(--color-white); /* dot while touching the detail hero title */
+  --cursor-list-color: var(--color-white);  /* dot on the project list, blended as a difference */
   --cursor-size: 1.5625rem;        /* 25px */
   --cursor-hover-scale: 1;         /* dot keeps its size on hover (Figma shows same size) */
-  /* Cursor colour per surface: landing + project list = --cursor-color, about = black,
+  /* Cursor colour per surface: landing = --cursor-color, project list = --cursor-list-color, about = black,
      detail hero = --project-fg, detail sections = --project-accent. */
 
   /* ---------- Project list carousel ---------- */
@@ -165,6 +166,14 @@
      brighter -> black. The dot, multiplied onto it, keeps its colour and the text shows black. */
   --cursor-lens: invert(1) brightness(0.6) contrast(6);
   --cursor-blend: multiply;
+}
+
+/* Project list: a white dot, blended as a difference. White on the black page, and it inverts
+   the cards and any text under it, so no lens is needed. */
+[data-surface="dark"]:not([data-project]) {
+  --cursor-color: var(--cursor-list-color);
+  --cursor-lens: none;
+  --cursor-blend: difference;
 }
 
 /* Project detail sections: header and dot in the project accent. */
