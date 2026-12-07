@@ -97,10 +97,11 @@
   --dark-dim: rgb(255 255 255 / 0.4);    /* animation-reference.md fallback */
 
   /* ---------- Color: text hierarchy in project detail sections (owner) ---------- */
-  --text-strong: var(--color-white);     /* title, bold */
-  --text-lede: #bdbdbd;                  /* result */
-  --text-body: #8a8a8a;                  /* <Read> */
-  --text-dim: #5a5a5a;                   /* section number, second part of the title, caption */
+  --text-strong: var(--color-white);     /* title, bold, <Pull>, caption title */
+  --text-title-rest: #7a7a7a;            /* second part of the title */
+  --text-lede: #a3a3a3;                  /* result */
+  --text-body: #cfcfcf;                  /* <Read>, brighter than the result */
+  --text-dim: #767676;                   /* section number, caption; 4.5:1 on black */
 
   /* ---------- Typography ---------- */
   --font-sans: "ES Allianz", "Helvetica Neue", Arial, sans-serif;
@@ -118,11 +119,12 @@
   --text-h1: min(5.2083vw, 6.25rem);                 /* 100: about body, no minimum (owner) */
   --text-label: 0.75rem;                             /* 12: nav / category / READ */
 
-  /* Sizes in project detail sections (owner: lede clearly larger than body) */
+  /* Sizes in project detail sections (owner) */
   --size-eyebrow: 0.875rem;                          /* 14: section number */
   --size-title: clamp(2rem, 2.6042vw, 3.125rem);     /* 50: section title, as in Figma */
   --size-lede: clamp(1.25rem, 1.4583vw, 1.75rem);    /* 28: result; Figma has 23 for all text */
-  --size-body: clamp(0.9375rem, 0.9375vw, 1.125rem); /* 18: <Read> */
+  --size-body: clamp(1rem, 0.9896vw, 1.1875rem);     /* 19, at least 16: <Read> */
+  --size-pull: clamp(1.625rem, 1.6667vw, 2rem);      /* 32, at least 26: <Pull> */
   --size-caption: 0.75rem;                           /* 12: figure caption */
 
   --tracking-display: -0.06em;       /* 15.78/263, 6/100, 3/50, 1.38/23 */
@@ -130,12 +132,20 @@
   --tracking-display-caps: -0.08em;  /* 21.04/263, two-line uppercase title */
   --tracking-hero: -0.04em;          /* 9.55/238.78, "Booki" */
   --tracking-label: 0.02em;          /* 0.24/12 */
+  --tracking-eyebrow: 0.04em;        /* section text, down to --tracking-body: owner */
+  --tracking-title: -0.04em;
+  --tracking-lede: -0.01em;          /* also <Pull> */
+  --tracking-body: 0em;
   --tracking-figure: 0.1em;          /* labels drawn inside figures; animation-reference.md section 10, "wide" */
 
   --leading-display-tight: 0.79;     /* 208/263 */
   --leading-about: 1.07;             /* 107/100 */
   --leading-tight: 1.1;              /* 25/23 */
   --leading-normal: 1.2;
+  --leading-title: 0.95;             /* section text, down to --leading-caption: owner */
+  --leading-lede: 1.35;
+  --leading-body: 1.6;
+  --leading-caption: 1.5;
 
   /* ---------- Spacing (base 4) ---------- */
   --space-1: 0.25rem;  /* 4 */
@@ -159,8 +169,10 @@
   --logo-size: 1.6875rem;        /* 27px triangle */
   --section-text-col: clamp(18rem, 25.3125vw, 30.375rem); /* 486 at 1920 */
   --section-top: 4.875rem;       /* 78: top of the section to the number */
-  --section-body-gap: 6rem;      /* 96: title to result */
-  --section-read-gap: 2.3125rem; /* 37: result to ( READ ) */
+  --section-read-gap: 2.5rem;    /* 40: above and below ( READ ) */
+  --section-pull-gap: 2.5rem;    /* 40: above <Pull> */
+  --read-paragraph-gap: 1em;
+  --read-measure: 34em;          /* longest line of <Read> */
   --figure-ratio: 16 / 9;        /* figures below 1024px; beside the text they fill the height */
   --content-max: 120rem;         /* 1920 */
 
@@ -194,6 +206,7 @@
   --cursor-overlap-color: var(--project-bg);
   /* The top of the first section is on the project colour until the page turns black. */
   --text-strong: var(--project-fg);
+  --text-title-rest: var(--project-fg);
   --text-lede: var(--project-fg);
   --text-body: var(--project-fg);
   --text-dim: var(--project-fg);

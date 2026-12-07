@@ -58,8 +58,8 @@ figure 내부(그리드 8% white, dim 40% white)는 Figma에 없어서 animation
 | `--text-display-l` | 238.781px | 랜딩 "Booki" | ExtraBold | -4% | 240, 12.5vw |
 | `--text-h1` | 100px | About 본문 | Medium | -6% → -3% (사용자 결정) | 그대로 |
 | `--text-hero-index` | 100px | hero 인덱스 `01` | ExtraBold | -6% | 그대로, 5.2083vw |
-| `--size-title` | 50px | 섹션 제목 | Medium | -6% | 그대로 (번호 `001`은 아래 위계 참고) |
-| `--size-lede`, `--size-body` | 23px / lh 25px | 섹션 결과, `<Read>` 글 | Book | -6% | Figma는 한 크기. 사용자 결정으로 28px / 18px로 나눔 |
+| `--size-title` | 50px | 섹션 제목 | Medium | -6% | 크기는 그대로, 사용자 결정으로 자간 -4%, 행간 0.95 |
+| `--size-lede`, `--size-body` | 23px / lh 25px | 섹션 결과, `<Read>` 글 | Book | -6% | Figma는 한 크기. 사용자 결정으로 28px(자간 -1%, 행간 1.35) / 19px(자간 0, 행간 1.6) |
 | `--text-label` | 12px | 네비/카테고리/READ | Regular | +2%, uppercase | 그대로 |
 
 - 자간은 px → em으로 변환 (전부 -6% 근처라 일관됨).
@@ -72,7 +72,7 @@ figure 내부(그리드 8% white, dim 40% white)는 Figma에 없어서 animation
 - hero: 인덱스 좌측 세로 중앙, 카테고리 라벨 우측 세로 중앙, 제목 정중앙. 제목은 NETFLIX, AIRBNB, THE YELLOW / CAP, ONLINE / RETAIL (668, 673은 프레임을 못 읽어 사용자 확인으로 정함). 등장 애니메이션 없음.
 - About: 왼쪽 정렬, 첫 줄 대문자 윗변 y302(`--about-top`), 글 너비 약 1280px(`--about-measure`), 줄 간격 107px(`--leading-about`). 전부 스틸에서 측정. 문단 사이 한 줄, 글 아래 160px은 Figma에 없어 정한 값. 자간은 -3%(`--tracking-about`, 사용자 결정, Figma는 -6%). 좁은 창에서는 최소 크기 없이 1920 비율로 줄어듦 (사용자 결정).
 - 섹션 구현: 번호와 제목 사이, 본문 위치는 토큰(`--section-*`). 텍스트 컬럼은 좁은 창에서 줄어들고(최소 288px), 1920보다 넓은 창에서는 전체를 1920 너비로 가운데 둠. 1024px 미만에서는 글 아래에 figure.
-- 섹션 글자 위계 (사용자 결정, Figma와 다름): 번호 `001`은 작게 `--text-dim` → 두 톤 제목(`title`은 `--text-strong`, `titleRest`는 `--text-dim`) → 결과 `--text-lede` → `<Read>` 글 `--text-body` → 굵은 강조(Extrabold, `--text-strong`, 섹션당 1~3개) → 캡션 `--text-dim`. 크기는 `--size-*`.
+- 섹션 글자 위계 (사용자 결정, Figma와 다름. 차분하고 여백이 있게): 번호 `001` `--text-dim`, 아래 24px → 두 톤 제목(`title`은 `--text-strong`, `titleRest`는 `--text-title-rest`), 아래 32px → 결과 `--text-lede` → `( READ )`, 위아래 40px → `<Read>` 글 `--text-body`(결과보다 밝음, 문단 간격 1em, 최대 34em) → `<Pull>` 펀치라인 한 줄(32px, Extrabold, `--text-strong`, 위 40px). 굵은 강조는 Extrabold, `--text-strong`, 섹션당 1~3개. 캡션은 `Fig. 0X 제목.`만 `--text-strong`, 나머지는 `--text-dim`, 행간 1.5.
 - `( READ )`: 링크가 아니라 펼치기 버튼 (사용자 결정). 처음에는 결과만 보이고, 누르면 버튼 아래에 자세한 글이 열리며 라벨이 `( CLOSE )`로 바뀜. `--read-duration`(400ms), reduced-motion이면 즉시. 자세한 글이 없는 섹션은 라벨도 없음.
 - 섹션 (Figma 수치): 텍스트 컬럼 486px, 번호 y78 → 제목 y132 → 본문 y285 → READ y401. 글자 위계를 바꾼 뒤로 번호 아래의 위치는 Figma와 다름. figure는 대략 배치라 수치 대신 텍스트 컬럼 오른쪽 나머지 영역 전체를 씀: 위는 번호 높이(y78), 아래는 캡션까지, 오른쪽은 페이지 인셋. 고정 비율 없이 창 높이에 따라 커지고, 그림은 영역의 끝에서 끝까지 그려 캡션과 왼쪽을 맞춤 (사용자 결정). 쌓인 레이아웃(1024px 미만)에서만 16:9.
 - 간격 스케일: 4px 기반 `--space-1..11` (4–160). Radius 없음, 그림자 없음.

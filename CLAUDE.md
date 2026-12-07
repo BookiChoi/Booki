@@ -26,7 +26,7 @@ Exists now:
 - `src/pages/about.astro`: About page. The copy is in `src/content/about.md` (final; paragraphs separated by an empty line). Edit the text only there.
 - `src/pages/projects/[slug].astro`: project detail page, one per collection entry: hero, then the sections from the MDX body. Also the project colour → black switch
 - `src/components/ProjectHero.astro`: detail hero: index, title, category
-- `src/components/ProjectSection.astro`, `src/components/Read.astro`: `<Section>` and `<Read>` in the project MDX files (no import needed)
+- `src/components/ProjectSection.astro`, `src/components/Read.astro`, `src/components/Pull.astro`: `<Section>`, `<Read>` and `<Pull>` in the project MDX files (no import needed)
 - `src/components/ProjectList.astro`: project card carousel, and the white → black switch
 - `src/content.config.ts`, `src/content/projects/<slug>.mdx`: the projects collection (placeholder text and categories so far)
 - `src/assets/cards/`: one card PNG per project, referenced from `card` in the frontmatter
@@ -144,13 +144,14 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
     <Read>Longer detail: method, numbers, caveats.</Read>
   </Section>
   ```
-- **Text hierarchy** (owner; replaces the single text size in Figma). Tokens only, `--size-*` for the size and `--text-*` for the colour:
-  1. Eyebrow (the number `001`): `--size-eyebrow`, `--text-dim`.
-  2. Two-tone title: `--size-title`, `title` in `--text-strong`, then the optional `titleRest` in `--text-dim` on the same line(s).
-  3. Lede (the result): `--size-lede`, `--text-lede`. Clearly larger than the body.
-  4. Body (`<Read>`): `--size-body`, `--text-body`.
+- **Text hierarchy** (owner; replaces the single text style in Figma). Calm, with room around the text. Tokens only: `--size-*`, `--text-*` (colour), `--tracking-*`, `--leading-*`. Sizes are at 1920 / 1440.
+  1. Eyebrow (the number `001`): 14px, `--text-dim`.
+  2. Two-tone title: 50 / 37.5px, `title` in `--text-strong`, then the optional `titleRest` in `--text-title-rest` on the same line(s).
+  3. Lede (the result): 28 / 21px, `--text-lede`, 32px under the title.
+  4. Body (`<Read>`): 19 / 16px, `--text-body`, brighter than the lede. Lines of at most `--read-measure`.
   5. Bold emphasis (`**bold**`): Extrabold 800, `--text-strong`. 1–3 per section, on the numbers or words that carry the message.
-  6. Caption: `--size-caption`, `--text-dim`.
+  6. `<Pull>`: optional, one punchline at the end of a `<Read>`. 32 / 26px, Extrabold, `--text-strong`.
+  7. Caption: 12px, `Fig. 0X Title.` in `--text-strong`, the rest in `--text-dim` (split automatically after the title).
 - `( READ )` is a button, not a link: it opens the `<Read>` text below it and becomes `( CLOSE )` (`--read-duration`, instant with reduced motion). The figure does not move while text and figure are side by side. No `<Read>`, no label.
 - Figure size/position in Figma is approximate. Implemented as: the whole area right of the 486px text column, to the page inset, and from the top of the section number down to the caption. No fixed ratio: the figure grows with the window height. Only when stacked (below 1024px) it is 16:9 (`--figure-ratio`).
 - A figure draws from edge to edge of its canvas, with its left edge in line with the caption, and must work in any ratio, from wide and low to taller than wide.

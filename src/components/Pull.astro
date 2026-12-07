@@ -1,0 +1,20 @@
+---
+// One punchline at the end of a <Read>: <Pull>...</Pull>.
+// MDX can put it inside a paragraph, so it is a <span> and has no paragraphs of its own.
+const text = (await Astro.slots.render('default')).replace(/<\/?p>/g, '');
+---
+
+<span set:html={text} />
+
+<style>
+  span {
+    display: block;
+    margin-top: var(--section-pull-gap);
+    color: var(--text-strong);
+    font-size: var(--size-pull);
+    font-weight: var(--weight-extrabold);
+    letter-spacing: var(--tracking-lede);
+    line-height: var(--leading-normal);
+    transition: color var(--surface-fade);
+  }
+</style>

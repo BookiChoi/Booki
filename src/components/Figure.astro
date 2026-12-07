@@ -9,6 +9,8 @@ interface Props {
 }
 
 const { name, caption } = Astro.props;
+// "Fig. 01 Title." and the rest
+const [, title = '', rest = caption] = caption.match(/^(Fig\. \d+ .*?[.?!])(?=\s|$)(.*)$/s) ?? [];
 const figures = import.meta.glob<Figure>('../figures/*.ts', { eager: true, import: 'default' });
 const figure = figures[`../figures/${name}.ts`];
 if (!figure) throw new Error(`No figure "${name}". Expected src/figures/${name}.ts.`);
@@ -16,7 +18,7 @@ if (!figure) throw new Error(`No figure "${name}". Expected src/figures/${name}.
 
 <figure>
   <canvas data-figure={name} role="img" aria-label={figure.ariaLabel}></canvas>
-  <figcaption>{caption}</figcaption>
+  <figcaption><span>{title}</span>{rest}</figcaption>
 </figure>
 
 <script>
@@ -44,7 +46,15 @@ if (!figure) throw new Error(`No figure "${name}". Expected src/figures/${name}.
     color: var(--text-dim);
     font-size: var(--size-caption);
     letter-spacing: var(--tracking-label);
-    line-height: var(--leading-normal);
+    line-height: var(--leading-caption);
+  }
+
+  figcaption span {
+    color: var(--text-strong);
+  }
+
+  figcaption,
+  figcaption span {
     transition: color var(--surface-fade);
   }
 </style>

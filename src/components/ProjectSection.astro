@@ -135,10 +135,10 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
   }
 
   .number {
-    margin-bottom: var(--space-4);
+    margin-bottom: var(--space-5);
     color: var(--text-dim);
     font-size: var(--size-eyebrow);
-    letter-spacing: var(--tracking-label);
+    letter-spacing: var(--tracking-eyebrow);
     line-height: var(--leading-normal);
   }
 
@@ -147,30 +147,31 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
   }
 
   h2 {
-    margin-bottom: var(--section-body-gap);
+    margin-bottom: var(--space-6);
     color: var(--text-strong);
     font-size: var(--size-title);
     font-weight: var(--weight-medium);
-    letter-spacing: var(--tracking-display);
+    letter-spacing: var(--tracking-title);
+    line-height: var(--leading-title);
   }
 
   h2 span {
-    color: var(--text-dim);
-  }
-
-  .lede,
-  .body {
-    letter-spacing: var(--tracking-display);
+    color: var(--text-title-rest);
   }
 
   .lede {
     color: var(--text-lede);
     font-size: var(--size-lede);
+    letter-spacing: var(--tracking-lede);
+    line-height: var(--leading-lede);
   }
 
   .body {
+    max-width: var(--read-measure);
     color: var(--text-body);
     font-size: var(--size-body);
+    letter-spacing: var(--tracking-body);
+    line-height: var(--leading-body);
   }
 
   /* **bold** in the MDX */
@@ -181,7 +182,7 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
 
   .lede :global(p + p),
   .body :global(p + p) {
-    margin-top: 1lh;
+    margin-top: var(--read-paragraph-gap);
   }
 
   button {
@@ -228,7 +229,7 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
   }
 
   .clip .body {
-    padding-top: var(--space-6);
+    padding-top: var(--section-read-gap);
   }
 
   @media (width < 1024px) {
