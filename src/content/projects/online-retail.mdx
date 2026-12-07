@@ -6,21 +6,111 @@ category: Data
 card: ../../assets/cards/card-online-retail.png
 ---
 
-<Section title="The answer first" figure="demo" caption="Fig. 01 Placeholder. One sentence about the figure.">
-  Placeholder for the result, in one or two sentences. It says what was found before it says how.
-  <Read>Placeholder for the detail: method, numbers, caveats. It opens below the result and the figure stays where it is.</Read>
-</Section>
+{/* Figure ideas are notes for the figure files, not page copy. */}
+{/* Look = number, two-tone title, 1-3 sentence result. Read = 2-3 short paragraphs, one <Pull>, one <Credit>. */}
+{/* Every fact from BA-Portfolio Projects/online-retail-growth-analysis (main 69b1905), notebooks/business_eda.ipynb, read-only summary 2026-12-07. */}
+{/* order: 4 assumed. category is in the schema but not rendered. */}
+{/* DO NOT USE the product quadrant counts (1,996 / 2 / 1,854 / 167) from cell 118: computed with the wrong medians. Customer quadrants and VIP numbers are fine. */}
+{/* Sales = gross sales after cleaning. */}
 
-<Section title="How it was checked" figure="demo" caption="Fig. 02 Placeholder. One sentence about the figure.">
-  Placeholder for the result, in one or two sentences.
-
+<Section title="One in five customers," titleRest="three-quarters of sales." figure="demo" caption="Fig. 01 Customer groups. Known customers sorted by how often they order and how much they spend.">
+  **866** of 4,331 known customers bring in **73.9%** of all sales to known customers. Sort everyone by how often they order and how much they spend, and one group carries the shop.
   <Read>
-    Placeholder for a longer detail. This is the first paragraph.
+    1,720 customers ordered more than twice and spent more than £671.69, the typical customer's total. They bring in 85.1% of those sales. The 1,883 who did neither bring in 6.5%.
 
-    This is the second paragraph, with **bold** text.
+    The advice follows the groups: look after the top group first, bring big one-off spenders back, and nudge loyal small buyers to spend more.
+    <Pull>Keep the few who carry the many.</Pull>
+    <Credit>Data: UCI Online Retail, Dec 1, 2010 – Dec 9, 2011</Credit>
   </Read>
 </Section>
+{/* 866/4,331 = top 20% of customers, 73.9% of revenue WITH a customer ID (cell 104). Groups (cell 118): VIP 1,720 (85.1%), Big Spender 445 (6.8%), Loyal Small Buyer 283 (1.5%), Casual 1,883 (6.5%). Medians: 2 orders, £671.69 (cell 110). */}
+{/* VIP rule VERIFIED: orders > 2 AND spend > £671.69 (both strictly above median; cells 114/118, pipeline/analyze.py:346-349). Big Spender: spend > £671.69, orders <= 2. Loyal Small Buyer: spend <= £671.69, orders > 2. Casual: both <=. */}
+{/* Figure: four outlined regions (OFTEN / RARELY x SPEND MORE / LESS); customer dots drift in and cluster by group; VIP cluster in accent, with a share bar that fills to 85.1%. HUD: VIP 1,720 · SHARE 85.1%. */}
+{/* Figure message: one of four customer groups carries almost all sales. Verb: CLUSTER. */}
 
-<Section title="What it does not say" figure="demo" caption="Fig. 03 Placeholder. One sentence about the figure.">
-  Placeholder for a section without more detail, so it has no label.
+<Section title="A quarter of orders," titleRest="two-thirds of sales." figure="demo" caption="Fig. 02 Order size. Share of orders vs share of sales above four order sizes.">
+  Orders over £500 are **24.65%** of all orders but bring in **66.95%** of sales.
+  <Read>
+    The typical order is £303.78. The average is £521.05, pulled up by a few huge ones; the largest is £52,940.94.
+
+    At the very top, 51 orders over £10,000, a quarter of one percent of all orders, bring in 8.33% of sales.
+    <Pull>The average order isn't a typical order.</Pull>
+    <Credit>Data: UCI Online Retail, Dec 1, 2010 – Dec 9, 2011</Credit>
+  </Read>
 </Section>
+{/* 19,873 orders. Thresholds (q4_large_order_impact.csv): >£500 4,898 (24.65%) -> 66.95%; >£1,000 1,821 (9.16%) -> 46.65%; >£5,000 182 (0.92%) -> 16.72%; >£10,000 51 (0.26%) -> 8.33%. "Typical" = median. */}
+{/* Figure: 4 horizontal sliders (£500, £1,000, £5,000, £10,000); left pole SHARE OF ORDERS, right pole SHARE OF SALES; each marker slides from its order share to its sales share, one row at a time. HUD: ORDERS 24.65% -> SALES 66.95%. */}
+{/* Figure message: a few big orders carry far more than their number. Verb: SLIDE. */}
+
+<Section title="The biggest order" titleRest="never happened." figure="demo" caption="Fig. 03 Same-day cancellations. What changed when sales cancelled on the same day were removed.">
+  The largest order in the raw data, **£168,469.60** on December 9, 2011, was cancelled 12 minutes later. Left in, it bent the story.
+  <Read>
+    A rule was added: a sale cancelled exactly on the same day is removed. That took out 600 rows from 171 orders, £294,683 or 2.77% of sales.
+
+    December 2011 fell from £638,793 to £469,785, and January 2011 from £691,365 to £613,607. The best month for most customers moved from December to November. Partial cancellations and later ones are still in.
+    <Pull>Clean first, then count.</Pull>
+    <Credit>Data: UCI Online Retail, Dec 1, 2010 – Dec 9, 2011</Credit>
+  </Read>
+</Section>
+{/* Rule added AFTER the EDA (README.md:243-255). "Most customers" = non-VIP customers (non-VIP peak looked like 2011-12 before the rule). 383 cancellation rows without customer ID also remain. */}
+{/* Figure: monthly bars; an accent CUT line slices the giant order out of December 2011, the slice lifts and fades; December 2011 shortens 638,793 -> 469,785 and January 2011 691,365 -> 613,607. HUD: REMOVED 600 ROWS · £294,683. */}
+{/* Figure message: one order that never happened, removed, changes the picture. Verb: CUT. */}
+{/* Order 2011-12-09 09:15, cancelled 09:27 (archived_eda.ipynb cell 11). Dec 2011 £638,793 -> £469,785 (README.md:247). Non-VIP peak after rule = 2011-11 (15.3%). */}
+
+<Section title="Sales nearly doubled," titleRest="November on top." figure="demo" caption="Fig. 04 Monthly sales. December 2010 to December 2011; the last month has nine days.">
+  Monthly sales rose from £821,870 in December 2010 to **£1,500,763** in November 2011, up **82.6%**. November was the biggest month.
+  <Read>
+    November alone was 13.1% of all spending by the top customer group, and 15.3% for everyone else.
+
+    December 2011 has only nine days of data, so it can't be compared. Why November peaks was not tested.
+    <Pull>The peak is clear. The reason isn't.</Pull>
+    <Credit>Data: UCI Online Retail, Dec 1, 2010 – Dec 9, 2011</Credit>
+  </Read>
+</Section>
+{/* "Nearly doubled" = x1.826. 13.1% / 15.3% = November share for VIP / non-VIP (cell 118). */}
+{/* Figure: a stepped line climbs month by month over a dot grid; each step lands with its value; November's landing in accent; December 2011 drawn dashed and labelled 9 DAYS. HUD: DEC 2010 £821,870 -> NOV 2011 £1,500,763. */}
+{/* Figure message: a year of steady climbing to a November peak. Verb: CLIMB (stepped). */}
+
+<Section title="803 products" titleRest="do most of the work." figure="demo" caption="Fig. 05 Products. How many of 4,019 products it takes to reach most of the sales.">
+  The top fifth of products, **803** of 4,019, bring in **78.2%** of sales.
+  <Read>
+    Reaching 80% takes 868 products. Shipping fees and other non-products were left out here.
+
+    The products that bring in the most money aren't the ones bought most often. Each list needs its own plan: protect the top sellers, and check the rare big hits before trusting them.
+    <Pull>Most money isn't most bought.</Pull>
+    <Credit>Data: UCI Online Retail, Dec 1, 2010 – Dec 9, 2011</Credit>
+  </Read>
+</Section>
+{/* 803/4,019 top 20% (cell 68); 868 = 21.6% for 80%. Revenue rank vs frequency rank differ (cell 75, q3_top_products.csv). Advice from cell 75 (Star: protect stock/marketing; Niche: check one-off outliers). No quadrant counts. */}
+{/* Figure: product strips stack upward into one column, widest first; a dashed 80% line; the stack crosses it at 868; the rest stays a thin grey tail. HUD: PRODUCTS 0868 / 4,019 · SALES 80%. */}
+{/* Figure message: a small stack of products reaches most of the money. Verb: STACK. */}
+
+<Section title="84% at home," titleRest="the rest spread thin." figure="demo" caption="Fig. 06 Countries. Share of £10,354,889 in sales by customer country.">
+  The UK brings in **84.4%** of sales. The next biggest, the Netherlands, brings in 2.76%.
+  <Read>
+    Then Ireland (2.69%), Germany (2.19%) and France (2.01%). The other countries are smaller still.
+
+    So the results describe a UK shop. They don't carry over to other markets.
+    <Pull>One home market, 35 small ones.</Pull>
+    <Credit>Data: UCI Online Retail, Dec 1, 2010 – Dec 9, 2011</Credit>
+  </Read>
+</Section>
+{/* UK 84.4% of £10,354,889 (~£8.7M; README.md:23, cell 87). 36 countries after cleaning, so 35 others (arithmetic). */}
+{/* Figure: country nodes around the edge; small dots travel on arcs to a central sales point; the UK arc carries a thick steady stream, the others a trickle. HUD: UK 84.4% · OTHERS 35. */}
+{/* Figure message: almost all sales arrive from one country. Verb: ARC (flows to one sink). */}
+{/* Figure shows UK + the 4 named countries; the other 31 are one unlabelled thin group (no number shown; shares beyond the top 5 not in hand). */}
+
+<Section title="No tests," titleRest="just a clear map." figure="demo" caption="Fig. 07 Limits. What the data can and can't say.">
+  This is a description, not proof. **No statistical tests** were run, so the patterns show where to look, not why.
+  <Read>
+    A quarter of rows, 132,017, have no customer ID, so the customer numbers use the rest. Nothing in the data says which buyers are businesses.
+
+    5,268 exact duplicate rows were kept, and the reason wasn't written down.
+    <Pull>Good for asking. Not for proving.</Pull>
+    <Credit>Data: UCI Online Retail, Dec 1, 2010 – Dec 9, 2011</Credit>
+  </Read>
+</Section>
+{/* 132,017 = 25.0% of rows (cell 100). 5,268 duplicates (cell 18), no removal rule, reason NOT FOUND. */}
+{/* Duplicate reason VERIFIED NOT FOUND (cells 17-18). Remove this line if the analysis repo later documents or fixes it. */}
+{/* Figure: 528,997 rows as a dot field; a quarter fade out (NO CUSTOMER ID), a thin line of duplicates flickers once and stays; what's left is the part the customer numbers use. HUD: ROWS 528,997 · NO ID 25.0%. */}
+{/* Figure message: part of the data is missing from view. Verb: FADE. */}
