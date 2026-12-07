@@ -137,7 +137,7 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 - The page snaps like the landing: the hero and each section are one full screen (CSS `scroll-snap-type: y mandatory` in `[slug].astro`). No snap below 1024px or with reduced motion. Text and figure scroll together; no pinning, no scroll-scrubbing.
 - **Content rule: a section must fit one screen, also with `( READ )` open.** Result: 1–3 sentences. `<Read>`: 1–2 short paragraphs. The dev server warns in the browser console when a section is taller than the window. In a low window the figure gets smaller, the text does not.
 - Hero → sections: when the first section passes half the viewport, the background fades to black (`--surface-fade`), and the header and cursor take `--project-accent`. Instant with reduced motion.
-- Each section: number `001`, title, result, `( READ )` label; figure on the right with a caption below. The number is automatic. In MDX:
+- Each section: number `001` with the `( READ )` label on the same baseline, at the right edge of the text column; then title and result; figure on the right with a caption below. The number is automatic. In MDX:
   ```mdx
   <Section title="Short list," titleRest="big pilot." figure="demo" caption="Fig. 01 Title. One sentence.">
     Result in one to three sentences, with the **key number** in bold.
@@ -152,7 +152,7 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
   5. Bold emphasis (`**bold**`): Extrabold 800, `--text-strong`. 1–3 per section, on the numbers or words that carry the message.
   6. `<Pull>`: optional, one punchline at the end of a `<Read>`. 32 / 26px, Extrabold, `--text-strong`.
   7. Caption: 12px, `Fig. 0X Title.` in `--text-strong`, the rest in `--text-dim` (split automatically after the title). Lines of at most `--caption-measure`.
-- `( READ )` is a button, not a link: it opens the `<Read>` text below it and becomes `( CLOSE )` (`--read-duration`, instant with reduced motion). The figure does not move while text and figure are side by side. No `<Read>`, no label.
+- `( READ )` is a button, not a link: it opens the `<Read>` text below the result and becomes `( CLOSE )` (`--read-duration`, instant with reduced motion). The figure does not move while text and figure are side by side. No `<Read>`, no label.
 - Figure size/position in Figma is approximate. Implemented as: the whole area right of the 486px text column, to the page inset, and from the top of the section number down to the caption. No fixed ratio: the figure grows with the window height. Only when stacked (below 1024px) it is 16:9 (`--figure-ratio`).
 - A figure draws from edge to edge of its canvas, with its left edge in line with the caption, and must work in any ratio, from wide and low to taller than wide.
 - Caption format: `Fig. 0X Title. One or two sentences.` The caption is DOM text, not canvas text.

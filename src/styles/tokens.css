@@ -170,7 +170,7 @@
   --logo-size: 1.6875rem;        /* 27px triangle */
   --section-text-col: clamp(18rem, 25.3125vw, 30.375rem); /* 486 at 1920 */
   --section-top: 4.875rem;       /* 78: top of the section to the number */
-  --section-read-gap: 2.5rem;    /* 40: above and below ( READ ) */
+  --section-read-gap: 2.5rem;    /* 40: result to <Read> */
   --section-pull-gap: 2.5rem;    /* 40: above <Pull> */
   --read-paragraph-gap: 1em;
   --read-measure: 34em;          /* longest line of <Read> */

@@ -20,25 +20,37 @@ const content = await Astro.slots.render('default');
 const [mark, detail = ''] = content.match(/<!--read-->([\s\S]*?)<!--\/read-->/) ?? [''];
 const body = content.replace(mark, '').replace(/<p>\s*<\/p>/g, '');
 const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${detail}</p>`;
+const hasDetail = detailHtml.trim() !== '';
+const detailId = `read-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 ---
 
 <section>
   <div class="text">
-    <p class="number" aria-hidden="true"></p>
+    <div class="eyebrow">
+      <p class="number" aria-hidden="true"></p>
+      {
+        hasDetail && (
+          <button
+            class="label"
+            type="button"
+            aria-expanded="false"
+            aria-controls={detailId}
+            data-cursor-target
+          >
+            ( Read )
+          </button>
+        )
+      }
+    </div>
     <h2>{title}{titleRest && <>{' '}<span>{titleRest}</span></>}</h2>
     <div class="lede" set:html={body} />
     {
-      detailHtml.trim() && (
-        <>
-          <button class="label" type="button" aria-expanded="false" data-cursor-target>
-            ( Read )
-          </button>
-          <div class="detail">
-            <div class="clip">
-              <div class="body" set:html={detailHtml} />
-            </div>
+      hasDetail && (
+        <div class="detail" id={detailId}>
+          <div class="clip">
+            <div class="body" set:html={detailHtml} />
           </div>
-        </>
+        </div>
       )
     }
   </div>
@@ -137,8 +149,15 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
     transition: color var(--surface-fade);
   }
 
-  .number {
+  /* The number on the left, ( READ ) on the right. */
+  .eyebrow {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
     margin-bottom: var(--space-5);
+  }
+
+  .number {
     color: var(--text-dim);
     font-size: var(--size-eyebrow);
     letter-spacing: var(--tracking-eyebrow);
@@ -191,8 +210,6 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
 
   button {
     position: relative;
-    display: block;
-    margin-top: var(--section-read-gap);
     border: 0;
     background: none;
     color: var(--project-label);
@@ -210,6 +227,8 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
     content: '';
     position: absolute;
     inset: calc(var(--cursor-size) / -2);
+    /* Not past the edge of a narrow window. */
+    right: calc(-1 * min(var(--cursor-size) / 2, var(--page-inset-fluid)));
   }
 
   .detail {
@@ -222,7 +241,7 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
       visibility var(--read-duration);
   }
 
-  button[aria-expanded='true'] + .detail {
+  .text:has(button[aria-expanded='true']) .detail {
     grid-template-rows: 1fr;
     visibility: visible;
   }
