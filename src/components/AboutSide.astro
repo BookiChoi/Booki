@@ -1,0 +1,127 @@
+---
+// Right column of the About page: timeline and skills. Edit the text here.
+const timeline = [
+  { years: '2017–2023', text: 'Suwon University, B.S. Information Security' },
+  { years: '2022–2025', text: 'Onmydev, Frontend Engineer' },
+  { years: '2026–', text: 'CICCC, Data Science Diploma, Vancouver' },
+];
+
+const skills = [
+  {
+    group: 'Data & Analysis',
+    items: ['Python', 'Pandas', 'NumPy', 'scikit-learn', 'SQL', 'SQLite', 'Tableau', 'Matplotlib', 'Seaborn', 'Jupyter', 'Excel', 'Statistics', 'EDA & Data Cleaning', 'Hypothesis-Driven Analysis', 'Business Case Analysis', 'Product Thinking'],
+  },
+  {
+    group: 'AI',
+    items: ['Claude Code', 'Cursor', 'Subagents', 'Hooks', 'Custom Skills', 'CLAUDE.md', 'Prompt Design'],
+  },
+  {
+    group: 'Frontend',
+    items: ['React', 'TypeScript', 'JavaScript', 'HTML', 'CSS', 'Sass', 'Tailwind CSS', 'Vite', 'Bun', 'Webpack', 'TanStack Query', 'Zustand', 'Jotai', 'Recoil', 'Axios', 'WebSocket', 'Jest', 'Storybook', 'Figma', 'Performance Optimization'],
+  },
+  {
+    group: 'Tools & Collaboration',
+    items: ['Git', 'GitHub', 'GitHub Actions', 'AWS', 'Swagger', 'Slack', 'Notion', 'Jira'],
+  },
+];
+
+// A line breaks between two skills, not inside one.
+const flow = (items: string[]) => items.map((item) => item.replaceAll(' ', ' ')).join(', ');
+---
+
+<aside aria-label="Timeline and skills" data-cursor-target>
+  <h2>( Timeline )</h2>
+  <dl class="timeline">
+    {
+      timeline.map(({ years, text }) => (
+        <div>
+          <dt>{years}</dt>
+          <dd>{text}</dd>
+        </div>
+      ))
+    }
+  </dl>
+  <h2>( Skills )</h2>
+  <dl class="skills">
+    {
+      skills.map(({ group, items }) => (
+        <div>
+          <dt>{group}</dt>
+          <dd>{flow(items)}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</aside>
+
+<script>
+  // The column stays in place while the text scrolls, but only if all of it fits below the header.
+  // CSS cannot compare its height with the window, so measure it here.
+  const side = document.querySelector<HTMLElement>('article > aside')!;
+  const header = document.querySelector<HTMLElement>('body header')!;
+
+  function update() {
+    side.style.setProperty('--side-height', `${side.offsetHeight}px`);
+    side.style.setProperty('--header-height', `${header.offsetHeight}px`);
+    side.toggleAttribute('data-sticky', header.offsetHeight + side.offsetHeight <= innerHeight);
+  }
+
+  new ResizeObserver(update).observe(side); // also runs once at the start, and when the font loads
+  addEventListener('resize', update);
+</script>
+
+<style>
+  aside {
+    /* Same cursor effect as the About text: only the part under the dot changes. */
+    --cursor-hover-text: var(--fg);
+    --cursor-overlap-color: var(--cursor-text-overlap-color);
+    font-size: var(--text-label);
+    font-weight: var(--weight-regular);
+    letter-spacing: var(--tracking-label);
+    line-height: var(--leading-caption);
+  }
+
+  /* In place from the start, level with the first line of the text. In a low window it first moves
+     up with the text until its end is visible, but never under the header. */
+  @media (width >= 1024px) {
+    aside[data-sticky] {
+      position: sticky;
+      top: max(
+        var(--header-height),
+        min(var(--about-top), 100svh - var(--side-height) - var(--space-3))
+      );
+    }
+  }
+
+  h2 {
+    margin-bottom: var(--space-4);
+    font-weight: var(--weight-extrabold);
+    text-transform: uppercase;
+  }
+
+  /* The capitals start at the same height as those of the text on the left. */
+  h2:first-child {
+    text-box: trim-start cap alphabetic;
+  }
+
+  dl + h2 {
+    margin-top: var(--space-7);
+  }
+
+  .timeline > div {
+    display: grid;
+    grid-template-columns: var(--about-years-col) minmax(0, 1fr);
+  }
+
+  .timeline > div + div {
+    margin-top: var(--space-2);
+  }
+
+  .skills > div + div {
+    margin-top: var(--space-4);
+  }
+
+  .skills dt {
+    font-weight: var(--weight-extrabold);
+  }
+</style>

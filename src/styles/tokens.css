@@ -140,6 +140,8 @@
   --page-inset-fluid: min(2.5vw, var(--page-inset)); /* 48 at 1920: detail hero and about, shrinks with the text */
   --about-top: min(15.73vw, 18.875rem);  /* 302: top of the window to the capitals of the first line */
   --about-measure: 12.8em;       /* 1280 at 100px text: from the line breaks in Figma 659 */
+  --about-side-col: 25%;         /* timeline and skills, right of the about text: owner */
+  --about-years-col: 5.5rem;     /* 88: years in the timeline */
   --chrome-inset: var(--space-5);/* 24px both sides: logo triangle + top-right nav label */
   --logo-size: 1.6875rem;        /* 27px triangle */
   --section-text-col: clamp(18rem, 25.3125vw, 30.375rem); /* 486 at 1920 */

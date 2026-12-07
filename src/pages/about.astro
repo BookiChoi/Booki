@@ -1,4 +1,5 @@
 ---
+import AboutSide from '../components/AboutSide.astro';
 import { Content } from '../content/about.md';
 import Layout from '../layouts/Layout.astro';
 ---
@@ -9,12 +10,36 @@ import Layout from '../layouts/Layout.astro';
     <div class="copy" data-cursor-target>
       <Content />
     </div>
+    <AboutSide />
   </article>
 </Layout>
 
 <style>
+  /* Text on the left, timeline and skills on the right. --about-measure keeps the text at about
+     70% of the width, and what is left between the columns is the gap. */
   article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--about-side-col);
+    align-items: start;
     padding: var(--about-top) var(--page-inset-fluid) var(--space-11);
+  }
+
+  /* The space below the text belongs to the row, so the sticky column stays until the end. */
+  @media (width >= 1024px) {
+    article {
+      padding-bottom: 0;
+    }
+
+    .copy {
+      margin-bottom: var(--space-11);
+    }
+  }
+
+  @media (width < 1024px) {
+    article {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-8);
+    }
   }
 
   /* The header links wrap here (Header.astro). The text starts below their last line. */

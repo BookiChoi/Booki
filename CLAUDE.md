@@ -26,6 +26,7 @@ Exists now:
 - `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`; on project detail pages also `( PROJECTS )`, left of `( ABOUT )`; on About `( EMAIL )` `( LINKEDIN )` `( GITHUB )` `( RESUME )` `( PROJECTS )` replace `( ABOUT )` (the contact links are in this file). Links that do not fit next to the logo wrap right aligned below it, and the About text starts below them. `( PROJECTS )` opens the landing page on the project list (`#projects`), not the hero. Same style and cursor rules as `( ABOUT )`
 - `src/components/LandingHero.astro`: "Booki"
 - `src/pages/about.astro`: About page. The copy is in `src/content/about.md` (final; paragraphs separated by an empty line). Edit the text only there.
+- `src/components/AboutSide.astro`: right column of About, `( TIMELINE )` and `( SKILLS )`. The text is at the top of the file
 - `public/CNAME`: the custom domain, `booki.works`
 - `public/resume.pdf`: the resume that `( RESUME )` opens. To update it, replace the file and keep the name
 - `src/pages/projects/[slug].astro`: project detail page, one per collection entry: hero, then the sections from the MDX body. Also the project colour → black switch
@@ -89,7 +90,7 @@ Exists now:
 | Route | Content | Theme |
 |---|---|---|
 | `/` | Landing hero ("Booki", white), then the project list on scroll: tilted project cards in a horizontal carousel on black | light → dark list |
-| `/about` | About text from `src/content/about.md`, 100px, left aligned. Contact links in the header row, left of `( PROJECTS )`; LinkedIn, GitHub and the resume open in a new tab. Normal scroll, no animation | light |
+| `/about` | About text from `src/content/about.md`, 100px, left aligned, in a column of about 70%. Right of it (`--about-side-col`, 25%), from the height of the first line: timeline and skills in label size, headings in Extrabold, skills as comma-separated lines. The column is sticky: it stays in place while the text scrolls, never under the header, and scrolls normally when it does not fit the window. Below 1024px it is under the text. Contact links in the header row, left of `( PROJECTS )`; LinkedIn, GitHub and the resume open in a new tab. Normal scroll, no animation | light |
 | `/projects/[slug]` | Hero: full-screen solid colour + big title, index `01` left, colours differ per project. Then sections on black: text left, Canvas figure right | per-project hero, then **dark** |
 | `/skills` | On hold. Do not build until I say so. | — |
 
@@ -128,7 +129,7 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 - `▲` and `( ABOUT )` on light pages, and `( PROJECTS )` and the contact links on About: same three-colour effect as the large text, dot still 25px. The dot sits above the header so it is not blended.
 - `▲` and `( ABOUT )` on black pages: the dot keeps its colour, the part of the text under it turns #000000, and the rest takes the hover colour (#FF3E21 on the project list, where the dot is white, `--project-accent` on detail pages). Set by the `data-surface="dark"` tokens.
 - `▲` and `( ABOUT )` on the detail hero: dot and text are both `--project-fg`; only the part of the text under the dot turns `--project-bg`.
-- About text: same ink hit test. The dot stays #000000 and the part of the text under it turns `--cursor-text-overlap-color` (#FFFFFF); the rest keeps its colour. A target can override `--cursor-hover-text` and `--cursor-overlap-color` in its own styles.
+- About text, and the timeline and skills next to it: same ink hit test. The dot stays #000000 and the part of the text under it turns `--cursor-text-overlap-color` (#FFFFFF); the rest keeps its colour. A target can override `--cursor-hover-text` and `--cursor-overlap-color` in its own styles.
 - `( READ )` / `( CLOSE )`: same as the header links on black pages. The part under the dot turns #000000, the rest `--project-accent`.
 - Project list cards: no cursor effect; the card reacts instead. The white difference dot inverts the card and its text under it, so both stay readable.
 - `cursor: none` + one `position: fixed` element moved with `transform` in rAF. Disable on touch devices (`pointer: coarse`).
