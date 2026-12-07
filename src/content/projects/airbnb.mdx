@@ -1,25 +1,99 @@
 ---
 title: Airbnb
+heroTitle: "AIRBNB"
 order: 2
 category: Data
 card: ../../assets/cards/card-airbnb.png
 ---
 
-<Section title="The answer first" figure="demo" caption="Fig. 01 Placeholder. One sentence about the figure.">
-  Placeholder for the result, in one or two sentences. It says what was found before it says how.
-  <Read>Placeholder for the detail: method, numbers, caveats. It opens below the result and the figure stays where it is.</Read>
-</Section>
+{/* Figure ideas are notes for the figure files, not page copy. */}
+{/* Look = number, two-tone title, 1-3 sentence result. Read = 2-3 short paragraphs, one <Pull>, one <Credit>. */}
+{/* Every fact from BA-Portfolio Projects/airbnb-nyc-business-analytics (main 69b1905), notebooks/airbnb_business_eda.ipynb, read-only summary 2026-12-07. */}
+{/* order: 2 assumed (Netflix 01, Yellow Cap 03). category is in the schema but not rendered. */}
+{/* Revenue = estimated revenue over the last 365 days (Inside Airbnb estimate), not real bookings. */}
+{/* "Needs a registration" = analysis premise: minimum stay under 30 nights. "No registration" = license field empty. */}
 
-<Section title="How it was checked" figure="demo" caption="Fig. 02 Placeholder. One sentence about the figure.">
-  Placeholder for the result, in one or two sentences.
-
+<Section title="35 hosts," titleRest="most of the risk." figure="demo" caption="Fig. 01 Who holds the risk. Hosts with unregistered short-stay listings, ranked by estimated revenue.">
+  An estimated **$7.0M** a year sits with short-stay listings that show no registration number. Just **35 hosts** hold 80% of it.
   <Read>
-    Placeholder for a longer detail. This is the first paragraph.
+    That money sits with 104 hosts, and it's lopsided: 15 hosts hold half, 35 hold 80%. 27 of the 104 show no estimated revenue at all.
 
-    This is the second paragraph, with **bold** text.
+    So the advice is narrow: start a registration help program with those 35 hosts first.
+    <Pull>Who to contact first: 35 names.</Pull>
+    <Credit>Data: Inside Airbnb, New York City, collected Jun 14–23, 2026</Credit>
   </Read>
 </Section>
+{/* $7,016,427 at-risk. 15 hosts = 51.3%, 35 hosts = 80.2% (q4_host_cumulative_share.csv :16, :36). Do NOT compare $7.0M to the $389M total in copy: different populations. */}
+{/* Figure: 104 host dots arrive unsorted, then slide into rank order by at-risk revenue; a cumulative line rises over them; brackets at 15 (HALF) and 35 (80%); dots 1-35 in accent. HUD: HOSTS 035 / 104 · SHARE 80.2%. */}
+{/* Figure message: a short list of hosts holds most of the risk. Verb: RANK (sort into order). */}
+{/* $7.0M is an estimate (estimated_revenue_l365d); 72 of the 367 listings had no estimate and count as $0. "No registration number" = Inside Airbnb license field empty, not checked against the city's register. 35 hosts = 80.19%. */}
 
-<Section title="What it does not say" figure="demo" caption="Fig. 03 Placeholder. One sentence about the figure.">
-  Placeholder for a section without more detail, so it has no label.
+<Section title="$389 million," titleRest="four corners." figure="demo" caption="Fig. 02 Where the money is. Estimated yearly revenue by borough and room type, 18 groups.">
+  Airbnb listings in New York take in an estimated **$389M** a year. Four of 18 groups hold **84.2%**: whole homes and private rooms in Manhattan and Brooklyn.
+  <Read>
+    Manhattan whole homes alone take 39.0%. Then Brooklyn whole homes (19.28%), Brooklyn private rooms (13.25%) and Manhattan private rooms (12.69%).
+
+    Whole homes earn differently from borough to borough, by far more than chance would explain.
+    <Pull>Two boroughs, two room types.</Pull>
+    <Credit>Data: Inside Airbnb, New York City, collected Jun 14–23, 2026</Credit>
+  </Read>
 </Section>
+{/* $389,298,622 = listings with a revenue estimate only (8,744 NULL excluded in Q1). "Far more than chance" = Kruskal-Wallis H = 55.43, p = 2.64e-11 (cell 35). */}
+{/* Figure: 18 tiles (5 boroughs x room types) fill in proportion to revenue share, then 14 dim to ghosts and the top 4 stay lit in accent. HUD: GROUPS 04 / 18 · SHARE 84.2%. */}
+{/* Figure message: almost all the money sits in four groups. Verb: DIM (fill, then dim the rest). */}
+
+<Section title="Superhosts take in" titleRest="up to six times more." figure="demo" caption="Fig. 03 Superhosts vs other hosts. Average estimated revenue in the four biggest groups.">
+  In the four biggest groups, superhosts take in **2.8 to 6.0 times** more than other hosts on average.
+  <Read>
+    The widest gap is in Brooklyn private rooms (6.0 times), then Brooklyn whole homes (3.6), Manhattan whole homes (3.3) and Manhattan private rooms (2.8). Each gap is too large to be chance.
+
+    This is a difference, not a cause. Hosts with lots of bookings may simply be the ones who earn the badge.
+    <Pull>Earn more, or earned the badge first?</Pull>
+    <Credit>Data: Inside Airbnb, New York City, collected Jun 14–23, 2026</Credit>
+  </Read>
+</Section>
+{/* lift_x from q1_superhost_effect.csv :2-5, all p < 0.001. Never call it an "effect" in copy. */}
+{/* Figure: 4 rows mirrored on a vertical spine: other hosts to the left, superhosts to the right, drawn row by row; a bracket marks the 6.0x row. HUD: GAP 2.8x - 6.0x. */}
+{/* Figure message: same group, two very different earnings. Verb: MIRROR (rows drawn on both sides of a spine). */}
+
+<Section title="Manhattan grew back." titleRest="Brooklyn, too close to call." figure="demo" caption="Fig. 04 Reviews per year. Manhattan and Brooklyn, 2010 to 2025.">
+  Since 2021, Manhattan's reviews grew **17.1% a year**. Brooklyn's 5.2% is too small to tell apart from no growth. Manhattan has led again since 2024.
+  <Read>
+    Reviews stand in for stays here. Before COVID, both grew fast: Brooklyn 76.6% a year, Manhattan 71.9% (2010–2019). In 2020, reviews fell 59.2% in Manhattan and 62.7% in Brooklyn.
+
+    Manhattan's lead was 3,840 reviews in 2024 and 7,643 in 2025.
+    <Pull>So far, the comeback is Manhattan's.</Pull>
+    <Credit>Data: Inside Airbnb reviews, New York City, 2010–2025</Credit>
+  </Read>
+</Section>
+{/* 17.1% is 2021-2025, Manhattan only (p = 0.041). Brooklyn 5.2% p = 0.583. The gap between the two rates was NOT tested: never say "Manhattan grew significantly faster". 2020 and partial 2026 excluded from the regressions. */}
+{/* Figure: two lanes, one marker each, running through the years; both drop at 2020; Manhattan's marker passes Brooklyn's at 2024 and the gap label grows +3,840 -> +7,643. HUD: LEAD MANHATTAN · SINCE 2024. */}
+{/* Figure message: after the crash, Manhattan pulls ahead again. Verb: OVERTAKE. */}
+
+<Section title="5,540 need a registration," titleRest="367 have none." figure="demo" caption="Fig. 05 Registration check. Listings that take stays under 30 nights, by registration status.">
+  **5,540** listings take stays under 30 nights, the kind treated as needing a city registration. **367** of them show no registration number, and 85.8% of those are in Manhattan.
+  <Read>
+    That's 6.6% of short-stay listings. The number is what each listing shows; it wasn't checked against the city's own register. Their estimated revenue is about $7.0M, 2.6% of all short-stay revenue.
+
+    Outside Manhattan: Brooklyn holds 6.8% of the unregistered listings, Queens 5.2%, the Bronx 2.2%. Registration status differs sharply by borough.
+    <Pull>The gap is mostly a Manhattan gap.</Pull>
+    <Credit>Data: Inside Airbnb, New York City, collected Jun 14–23, 2026</Credit>
+  </Read>
+</Section>
+{/* 5,540 = 18.3% of all listings. 315 of 367 in Manhattan. "Differs sharply" = chi-square 2646.2, dof 8 (cell 65). Empty license field counted as unregistered (premise). Revenue NULL treated as $0 here. */}
+{/* Figure: a row of listing blocks moves past a vertical scan beam; each block lights as it passes; listings with no number drop into a bracket labelled NO NUMBER SHOWN, most tagged MANHATTAN. HUD: CHECKED 5,540 · NO NUMBER 367. */}
+{/* Figure message: checking every short-stay listing finds a small, Manhattan-heavy gap. Verb: SCAN. */}
+
+<Section title="Big numbers," titleRest="small slice." figure="demo" caption="Fig. 06 What the numbers cover. Of 30,259 listings, the part the revenue estimates describe.">
+  The revenue figures describe only the most active **30–45%** of listings.
+  <Read>
+    28.9% of listings had no revenue estimate. Of the rest, 54.7% showed $0. And the booking calendar ahead barely matched the past bookings it was compared with.
+
+    The registration numbers cover only short-stay listings, 18.3% of the total. The questions were sharpened during the analysis, not fixed before it.
+    <Pull>Precise numbers, narrow view.</Pull>
+    <Credit>Data: Inside Airbnb, New York City, collected Jun 14–23, 2026</Credit>
+  </Read>
+</Section>
+{/* 30-45% from cell 84. "Barely matched" = r = -0.108 between past occupancy estimate and future calendar occupancy (cell 27). Questions refined during/after EDA (README.md:15). */}
+{/* Figure: 30,259 listings as a dot field; a frame narrows step by step: drop no-estimate (28.9%), dim $0 (54.7% of rest), leaving the active slice lit. HUD: LISTINGS 30,259 · DESCRIBED ~30-45%. */}
+{/* Figure message: the dollar figures speak for a small, active part of the city. Verb: NARROW. */}
