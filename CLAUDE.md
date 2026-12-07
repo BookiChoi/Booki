@@ -114,6 +114,11 @@ Exists now:
 
 Spec: `docs/design/design.md` §5. Use token names, not hex values.
 
+- **The dot never hides text. Everywhere, always** (owner). Wherever the dot overlaps text (body, labels, links, HUD, captions, header, buttons, text in images), the text stays readable. Two mechanisms in `Cursor.astro`:
+  - Targets (`data-cursor-target`): a recoloured copy of the text on top of the dot, clipped to the dot. These are the colour rules below; keep them.
+  - All other text on dark and project colour pages: a lens under the dot (`--cursor-lens`, a `backdrop-filter`) turns the page there into black and white, and the dot is blended onto it (`--cursor-blend`). The background under the dot takes the colour of the dot; text shows black on dark pages and white on the detail hero. It also covers canvas text and the cards.
+  - Light pages (landing, About) have no lens: every text there must be a target. New text on any page: check it under the dot.
+
 - Dot: 25px. Colour by screen: landing, project list `--cursor-color` (#FF0000); About #000000 (`about.astro` overrides `--cursor-color`); detail hero `--project-fg`; detail sections (black) `--project-accent`.
 - Large display text ("Booki"): on hover the dot turns #000000, the whole text turns #FF3E21, and only the part under the dot shows #00C1DE. Implement the overlap with a cyan copy of the text on top, clipped by `clip-path: circle()` at the cursor position (`mix-blend-mode` can't produce exact colours). On the detail hero title (`data-cursor-target="title"`): the dot turns `--cursor-title-color` (#FFFFFF), the part of the title under it shows `--project-bg`, and the rest stays `--project-fg`. Elsewhere on the hero the dot is `--project-fg`.
 - Hover starts when the dot circle overlaps the actual ink of a letter (or the `▲`), not its box. Then the whole text changes.
@@ -123,7 +128,7 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 - About text: same ink hit test. The dot stays #000000 and the part of the text under it turns `--cursor-text-overlap-color` (#FFFFFF); the rest keeps its colour. A target can override `--cursor-hover-text` and `--cursor-overlap-color` in its own styles.
 - `( READ )` / `( CLOSE )`: same as the header links on black pages. The part under the dot turns #000000, the rest `--project-accent`.
 - Other small labels (category labels): only the text colour changes on hover (`--project-accent` on black pages).
-- Project list cards: no cursor effect; the card reacts instead.
+- Project list cards: no cursor effect; the card reacts instead. By the rule above, the dot shows black on a card and the card text under it shows in the dot colour.
 - `cursor: none` + one `position: fixed` element moved with `transform` in rAF. Disable on touch devices (`pointer: coarse`).
 
 ## Responsive

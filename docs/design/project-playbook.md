@@ -6,7 +6,7 @@ How every new project detail page is made. Yellow Cap is the reference implement
 - Ask the analysis repo (e.g. BA-Portfolio) for a read-only summary: question, data (source, size, exact period), findings with exact numbers, recommendation + assumptions, caveats, charts/tables with file paths.
 - Never guess a fact, number, period or name. Unknown -> TODO + a read-only verification prompt that asks for VERIFIED / WRONG / NOT FOUND with file + line.
 - Numbers derived by arithmetic from stored values are OK; say so in a comment.
-- Save verified values in one data file per project (copy/<project>-figure-data.md, and in the repo src/data/<project>.ts with source comments).
+- Save verified values in the repo at src/data/<project>.ts with source comments.
 
 ## 2. Copy (src/content/projects/<project>.mdx)
 - Result first: 001 = the answer. One section = one screen = one message. 5-7 sections.

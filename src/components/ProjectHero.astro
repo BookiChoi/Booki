@@ -19,9 +19,9 @@ const base = import.meta.env.BASE_URL;
 />
 
 <section>
-  <p class="index">{String(order).padStart(2, '0')}</p>
+  <p class="index" data-cursor-target>{String(order).padStart(2, '0')}</p>
   <h1 class:list={{ multiline: title.includes('\n') }} data-cursor-target="title">{title}</h1>
-  <p class="category label">( {category} )</p>
+  <p class="category label" data-cursor-target>( {category} )</p>
 </section>
 
 <style>

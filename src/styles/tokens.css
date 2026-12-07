@@ -161,6 +161,10 @@
   /* A black dot would disappear, so the dot keeps its colour and the text under it turns black. */
   --cursor-hover-color: var(--cursor-color);
   --cursor-overlap-color: var(--color-black);
+  /* The dot never hides text (Cursor.astro). Under the dot: black page -> white, everything
+     brighter -> black. The dot, multiplied onto it, keeps its colour and the text shows black. */
+  --cursor-lens: invert(1) brightness(0.6) contrast(6);
+  --cursor-blend: multiply;
 }
 
 /* Project detail sections: header and dot in the project accent. */
@@ -179,6 +183,10 @@
   --cursor-hover-color: var(--project-fg);
   --cursor-hover-text: var(--project-fg);
   --cursor-overlap-color: var(--project-bg);
+  /* Under the dot: project colour -> black, ink text -> white. The dot only lightens that, so
+     it keeps its colour and the text shows white. Targets show --project-bg instead. */
+  --cursor-lens: grayscale(1) brightness(4) contrast(10) invert(1);
+  --cursor-blend: lighten;
   /* The top of the first section is on the project colour until the page turns black. */
   --text-strong: var(--project-fg);
   --text-title-rest: var(--project-fg);
