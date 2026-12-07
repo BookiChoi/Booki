@@ -5,9 +5,9 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
 
 /*
  * Fig. 05 of Netflix. Main verb: scramble. The seven half-years, in a row, are shuffled into new
- * orders, fast and then slower. Below them a grid of 5,040 cells, one per possible order, fills as
- * the orders are tried. 24 cells pass at 1.5 points; none passes at 2. Then the grid empties,
- * column by column, and it starts again.
+ * orders, again and again. Below them a grid of 5,040 cells, one per possible order, fills as the
+ * orders are tried, and stays. 24 cells pass at 1.5 points; none passes at 2. A cursor goes from
+ * cell to cell: the order that is on the row.
  */
 
 const COUNT = halves.length;
@@ -36,21 +36,16 @@ const PASS_CELLS = (() => {
   return [...cells].sort((a, b) => a - b);
 })();
 
-// One round, s.
-const FILL = 8;
-const HOLD = 3;
-const EMPTY = 1.3; // the grid empties from the left, the labels go back to the true order
-const COLUMN_FADE = 0.4;
-const REST = 0.6;
-const ROUND = FILL + HOLD + EMPTY + REST;
+const FILL = 2.6; // s, the grid fills once; then it stays
 const MOVE = 0.24; // a label, to its new place
-// Shuffles: fast, then slower. Each is a new order of the seven labels; the first is the true one.
-const SHUFFLE_AT: number[] = [];
-for (let at = 0.35, gap = 0.3; at < FILL - 0.4; at += gap, gap *= 1.22) SHUFFLE_AT.push(at);
+const EVERY = 0.9; // s, from one shuffle to the next
+const SHUFFLES = 16; // then the same orders again
+// Each shuffle is a new order of the seven labels; the first is the true one. The cell of an
+// order, where the cursor goes, is for the eye only.
 const ORDER_OF = (() => {
   const next = sequence(3);
   const orders = [halves.map((_, i) => i)];
-  for (let k = 0; k < SHUFFLE_AT.length; k++) {
+  for (let k = 0; k < SHUFFLES - 1; k++) {
     const order = [...orders[k]];
     for (let i = COUNT - 1; i > 0; i--) {
       const other = Math.floor(next() * (i + 1));
@@ -59,6 +54,10 @@ const ORDER_OF = (() => {
     orders.push(order);
   }
   return orders;
+})();
+const CELL_OF = (() => {
+  const next = sequence(5);
+  return ORDER_OF.map(() => Math.floor(next() * ORDERS));
 })();
 
 export default defineFigure({
@@ -122,7 +121,7 @@ export default defineFigure({
     const { textSize, tracking, cap, space2 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: the full grid, the half-years in their true order
-    const time = still ? FILL : idle % ROUND;
+    const time = still ? FILL : idle;
 
     // The two sheets of the grid. Not in the loop: only when the colours change.
     const key = `${colors.ink}|${colors.accent}|${width}|${gridHeight}`;
@@ -162,11 +161,10 @@ export default defineFigure({
     // Orders tried so far: fast, then slower, like the shuffles.
     const filled = 1 - (1 - clamp01(time / FILL)) ** 2;
     const tried = Math.min(Math.floor(filled * ORDERS), ORDERS);
-    const emptying = time - FILL - HOLD; // s
 
     ctx.globalAlpha = shown;
     ctx.drawImage(sheets.empty!, 0, gridTop, width, gridHeight);
-    if (emptying <= 0) {
+    {
       // Whole rows, then the row that is being filled.
       const rows = Math.floor(tried / COLUMNS);
       const rest = tried - rows * COLUMNS;
@@ -187,37 +185,31 @@ export default defineFigure({
           rowHeight,
         );
       }
-    } else {
-      // The grid empties column by column, from the left.
-      for (let column = 0; column < COLUMNS; column++) {
-        const start = (column / COLUMNS) * (EMPTY - COLUMN_FADE);
-        const alpha = 1 - clamp01((emptying - start) / COLUMN_FADE);
-        if (alpha <= 0) continue;
-        const columnWidth = edgesX[column + 1] - edgesX[column];
-        ctx.globalAlpha = shown * alpha;
-        ctx.drawImage(
-          full,
-          edgesX[column] * scale,
-          0,
-          columnWidth * scale,
-          gridHeight * scale,
-          edgesX[column],
-          gridTop,
-          columnWidth,
-          gridHeight,
-        );
-      }
     }
 
     // The half-years. Each moves to its place in the current order; its letters scramble on the way.
-    let shuffles = 0;
-    while (shuffles < SHUFFLE_AT.length && time >= SHUFFLE_AT[shuffles]) shuffles++;
-    const back = emptying > 0 && !still; // to the true order, for the next round
-    const from = still ? ORDER_OF[0] : ORDER_OF[back ? shuffles : Math.max(shuffles - 1, 0)];
-    const to = still || back ? ORDER_OF[0] : ORDER_OF[shuffles];
-    const since = back ? emptying : shuffles ? time - SHUFFLE_AT[shuffles - 1] : MOVE;
-    const moving = still ? 1 : clamp01(since / MOVE);
+    const shuffles = still ? 0 : Math.floor(time / EVERY);
+    const now = shuffles % SHUFFLES;
+    const before = shuffles ? (shuffles - 1) % SHUFFLES : 0;
+    const from = ORDER_OF[before];
+    const to = ORDER_OF[now];
+    const moving = still || !shuffles ? 1 : clamp01((time - shuffles * EVERY) / MOVE);
     const eased = easeInOutCubic(moving);
+
+    // The cursor: on the cell of the order that is on the row, once the grid is full.
+    if (!still && time > FILL) {
+      const cellX = (cell: number) => edgesX[cell % COLUMNS];
+      const cellY = (cell: number) => gridTop + edgesY[Math.floor(cell / COLUMNS)];
+      const x = Math.round(lerp(cellX(CELL_OF[before]), cellX(CELL_OF[now]), eased));
+      const y = Math.round(lerp(cellY(CELL_OF[before]), cellY(CELL_OF[now]), eased));
+      const cellWidth = edgesX[1] - edgesX[0] - state.gapX;
+      const cellHeight = edgesY[1] - edgesY[0] - state.gapY;
+      ctx.globalAlpha = shown * clamp01((time - FILL) / 0.4);
+      ctx.fillStyle = ctx.strokeStyle = colors.ink;
+      ctx.fillRect(x, y, cellWidth, cellHeight);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x - 3.5, y - 3.5, cellWidth + 7, cellHeight + 7);
+    }
     const flicker = Math.floor(time * 30);
     ctx.font = state.nameFont;
     ctx.letterSpacing = '0px';
@@ -246,9 +238,8 @@ export default defineFigure({
     }
     let passes = 0;
     while (passes < PASS_CELLS.length && PASS_CELLS[passes] < tried) passes++;
-    const emptied = emptying > 0 && !still;
-    state.values[0] = emptied ? `0/${TOTAL}` : state.tried.text;
-    state.values[2] = emptied ? PASS_COUNTS[0] : PASS_COUNTS[passes];
+    state.values[0] = state.tried.text;
+    state.values[2] = PASS_COUNTS[passes];
     drawReadout(ctx, state, colors, shown, KEYS, state.values, state.keyWidth);
     // The colour of the cells that pass at 1.5, beside their count.
     ctx.fillStyle = colors.accent;
@@ -261,7 +252,7 @@ export default defineFigure({
     );
 
     // The state word, once all orders are tried.
-    const held = still ? 1 : clamp01((time - FILL) / 0.4) * (1 - clamp01(emptying / 0.4));
+    const held = still ? 1 : clamp01((time - FILL) / 0.4);
     if (held > 0) {
       ctx.globalAlpha = shown * held;
       ctx.fillStyle = colors.ink;

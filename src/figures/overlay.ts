@@ -6,8 +6,9 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
 /*
  * Fig. 01 of Netflix. Main verb: overlay. Seven rows, one per genre, each with its six moves from
  * one half-year to the next as bars: up for a rise, down for a fall. A template of six dashed
- * boxes, what the rule needs (2 points or more, up then down, every time), is laid over one row
- * after the other. A bar that reaches into its box fits. No row fits six times.
+ * boxes, what the rule needs (2 points or more, up then down, every time), goes down the rows
+ * without a stop, and from the last back to the first. A bar that reaches into its box fits; the
+ * result of a row stays once it is there. No row fits six times.
  */
 
 const RANGE = 5; // points, up and down from the baseline of a row: one scale for all rows
@@ -46,20 +47,15 @@ const COLUMN_LABELS = transitions.map((transition) => {
   return [`${from}→`, to];
 });
 
-// Bars, once per entry (ms): they grow from the baseline, row by row.
+// Bars, once per entry (ms): they grow from the baseline, all within a second.
 const GROW = 500;
-const ROW_STEP = 220;
-// One round, s: the template visits the rows, then all results hold and go.
-const LEAD = 0.6;
-const PER_ROW = 1.5;
-const SLIDE = 0.6; // the template, onto its row
-const LIGHT = 0.3; // the bars that fit
-const TYPE = 0.4; // the result
-const HOLD = 3;
-const CLEAR = 0.8;
-const HELD_AT = LEAD + PER_ROW * COUNT;
-const ROUND = HELD_AT + HOLD + CLEAR;
-const GHOST = 0.2; // a template that has moved on
+const ROW_STEP = 60;
+// The template, s: from one row to the next, without an end.
+const PER_ROW = 0.8;
+const SLIDE = 0.4; // onto its row
+const LIGHT = 0.2; // the bars that fit
+const TYPE = 0.2; // the result
+const GHOST = 0.2; // with reduced motion: the templates of the other rows
 
 export default defineFigure({
   ariaLabel:
@@ -101,13 +97,18 @@ export default defineFigure({
   },
 
   draw(ctx, state, { progress, elapsed, idle, still, colors }) {
-    const { left, right, rowHeight, unit, half, rowY, columnX, barWidth, boxWidth } = state;
+    const { left, right, unit, half, rowY, columnX, barWidth, boxWidth } = state;
     const { textSize, tracking, cap, space1 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: every row with its template and its result
-    const time = still ? HELD_AT : idle % ROUND;
-    const clearing = still ? 0 : clamp01((time - HELD_AT - HOLD) / CLEAR);
-    const kept = 1 - clearing;
+    // The row the template is on, the row it came from, and how far it is.
+    const step = Math.floor(idle / PER_ROW);
+    const onRow = step % COUNT;
+    const fromRow = step ? (onRow + COUNT - 1) % COUNT : 0;
+    const slid = easeInOutCubic(clamp01((idle - step * PER_ROW) / SLIDE));
+    const boxHeight = Math.round((RANGE - threshold) * unit);
+    const boxTop = (row: number, i: number) =>
+      ROWS[row].needs[i] > 0 ? rowY[row] - half : rowY[row] + Math.round(threshold * unit);
 
     ctx.font = state.font;
     ctx.letterSpacing = `${tracking}px`;
@@ -124,11 +125,10 @@ export default defineFigure({
     ctx.textAlign = 'left';
 
     for (let row = 0; row < COUNT; row++) {
-      const { label, mean, moves, needs, fits, typed } = ROWS[row];
+      const { label, mean, moves, fits, typed } = ROWS[row];
       const y = rowY[row];
-      const since = time - LEAD - row * PER_ROW; // s since the template left for this row
-      const laid = still ? 1 : easeInOutCubic(clamp01(since / SLIDE));
-      const lit = (still ? 1 : clamp01((since - SLIDE) / LIGHT)) * kept;
+      const since = idle - row * PER_ROW; // s since the template first left for this row
+      const lit = still ? 1 : clamp01((since - SLIDE) / LIGHT);
 
       // Name and average share; the baseline, and a guide at 2 points up and down.
       ctx.globalAlpha = shown;
@@ -148,21 +148,16 @@ export default defineFigure({
       }
       ctx.stroke();
 
-      // The template: where each bar has to reach. It comes from the row above, and stays behind
-      // as a ghost when it has moved on.
-      if (since > 0 || still) {
-        const isActive = still || since < PER_ROW || row === COUNT - 1;
-        const offset = (1 - laid) * -rowHeight;
+      // The template: where each bar has to reach. One, on its way from row to row; each box
+      // goes to where the next row needs it. `still`: on every row.
+      if (still || row === onRow) {
         ctx.setLineDash(state.dash);
         ctx.strokeStyle = colors.ink;
-        ctx.globalAlpha =
-          shown * kept * (isActive ? lerp(row ? GHOST : 0, 0.9, laid) : lerp(0.9, GHOST, clamp01((since - PER_ROW) / SLIDE)));
-        const boxHeight = Math.round((RANGE - threshold) * unit);
+        ctx.globalAlpha = shown * (still ? (row ? GHOST * 2 : 0.9) : step ? 0.9 : slid * 0.9);
         for (let i = 0; i < STEPS; i++) {
-          const boxTop = needs[i] > 0 ? y - half : y + Math.round(threshold * unit);
           ctx.strokeRect(
             Math.round(columnX[i] - boxWidth / 2) + 0.5,
-            Math.round(boxTop + offset) + 0.5,
+            Math.round(still ? boxTop(row, i) : lerp(boxTop(fromRow, i), boxTop(row, i), slid)) + 0.5,
             boxWidth,
             boxHeight,
           );
@@ -188,8 +183,8 @@ export default defineFigure({
       // The result, typed on.
       const letters = still ? typed.length - 1 : Math.floor(clamp01((since - SLIDE - LIGHT) / TYPE) * (typed.length - 1));
       if (letters > 0) {
-        ctx.globalAlpha = shown * kept;
-        ctx.fillStyle = colors.ink;
+        ctx.globalAlpha = shown;
+        ctx.fillStyle = row === onRow && !still ? colors.ink : colors.dim;
         ctx.fillText(typed[letters], state.resultX, y + cap / 2);
       }
     }

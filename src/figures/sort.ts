@@ -7,7 +7,8 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
  * Fig. 02 of Netflix. Main verbs: sort, then cut. Eight bars, the average share of viewing of
  * seven genres and of Drama, slide into size order. A line is drawn at 5%: the seven genres at or
  * above it are tested, Drama is just below. Each tested genre then gets the question of the test:
- * first half to second half?
+ * first half to second half? The line and the questions stay; every few seconds the bars ease
+ * back to the order they came in and sort again.
  */
 
 const CUT = 5; // %, a genre with at least this average share is tested
@@ -45,21 +46,21 @@ for (let bar = 0; bar < COUNT; bar++) {
 }
 const MOVES = SLOTS.length - 1;
 
-// One round, s.
-const LEAD = 0.9;
-const MOVE = 0.4;
-const DRAW = 0.6; // the line, top to bottom
-const DIM = 0.5; // Drama dims, the others brighten
-const TYPE = 0.5; // a question
-const TYPE_STEP = 0.08; // from one row to the next
-const HOLD = 3;
-const BACK = 1; // to the start order
-const REST = 0.4;
-const DRAW_AT = LEAD + MOVE * MOVES + 0.2;
+// One round, s: sort, hold, back to the start order.
+const LEAD = 0.3;
+const MOVE = 0.25;
+const HOLD = 3.5;
+const BACK = 0.6; // to the start order
+const BACK_AT = LEAD + MOVE * MOVES + HOLD;
+const ROUND = BACK_AT + BACK;
+// Once, after the first sort; then they stay.
+const DRAW = 0.4; // the line, top to bottom
+const DIM = 0.4; // Drama dims, the others brighten
+const TYPE = 0.4; // a question
+const TYPE_STEP = 0.05; // from one row to the next
+const DRAW_AT = LEAD + MOVE * MOVES;
 const DIM_AT = DRAW_AT + DRAW;
 const TYPE_AT = DIM_AT + DIM;
-const BACK_AT = TYPE_AT + TYPE + TYPE_STEP * (COUNT - 1) + HOLD;
-const ROUND = BACK_AT + BACK + REST;
 
 export default defineFigure({
   ariaLabel:
@@ -110,13 +111,13 @@ export default defineFigure({
     // `still`, with reduced motion: sorted, cut, with all labels
     const time = still ? BACK_AT : idle % ROUND;
     const back = still ? 0 : easeInOutCubic(clamp01((time - BACK_AT) / BACK));
-    const kept = 1 - back;
     // Which move is under way, and how far.
     const moving = (time - LEAD) / MOVE;
     const move = Math.min(Math.max(Math.floor(moving), 0), MOVES - 1);
     const moved = still ? 1 : easeInOutCubic(clamp01(moving - move));
-    const drawn = (still ? 1 : easeOutCubic(clamp01((time - DRAW_AT) / DRAW))) * kept;
-    const cut = (still ? 1 : clamp01((time - DIM_AT) / DIM)) * kept;
+    const drawn = still ? 1 : easeOutCubic(clamp01((idle - DRAW_AT) / DRAW));
+    const cut = still ? 1 : clamp01((idle - DIM_AT) / DIM);
+    const breath = still ? 1 : 0.75 + 0.25 * Math.sin(idle * 2.2); // of the line
 
     ctx.font = state.font;
     ctx.letterSpacing = `${tracking}px`;
@@ -140,14 +141,14 @@ export default defineFigure({
     if (drawn > 0) {
       ctx.strokeStyle = ctx.fillStyle = colors.accent;
       ctx.lineWidth = 1;
-      ctx.globalAlpha = shown * kept;
+      ctx.globalAlpha = shown * breath;
       ctx.setLineDash(state.dash);
       ctx.beginPath();
       ctx.moveTo(cutX, state.rowsTop);
       ctx.lineTo(cutX, lerp(state.rowsTop, axisY, drawn));
       ctx.stroke();
       ctx.setLineDash(state.solid);
-      ctx.globalAlpha = shown * clamp01(drawn * 3) * kept;
+      ctx.globalAlpha = shown * clamp01(drawn * 3);
       ctx.fillText(CUT_LABEL, cutX - 0.5, state.cutY);
     }
 
@@ -175,10 +176,10 @@ export default defineFigure({
       }
 
       // The question of the test, typed on: dim, its question mark bright.
-      const typed = still ? 1 : clamp01((time - TYPE_AT - bar * TYPE_STEP) / TYPE);
+      const typed = still ? 1 : clamp01((idle - TYPE_AT - bar * TYPE_STEP) / TYPE);
       const letters = Math.floor(typed * QUESTION.length);
       if (letters > 0) {
-        ctx.globalAlpha = shown * kept;
+        ctx.globalAlpha = shown;
         ctx.fillText(TYPED[letters], state.questionX, y + cap / 2);
         if (typed >= 1) {
           ctx.fillStyle = colors.ink;

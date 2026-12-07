@@ -8,7 +8,8 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
  * Fig. 06 of Netflix. Main verb: settle. Seven rows, one per genre. A marker runs through the
  * seven shares of its genre, half-year by half-year, and settles at the last one, the first half
  * of 2026: the starting point of the plan, inside a band of 2 points on each side. On the right
- * the second half of 2026 waits: pending.
+ * the second half of 2026 waits: pending. The markers stay; a faint dot keeps going through the
+ * seven shares of each row, up to the marker.
  */
 
 const COUNT = genres.length;
@@ -25,15 +26,17 @@ const HIGH = 35;
 const NUMBERS = [0, 5, 10, 15, 20, 25, 30, 35];
 const NUMBER_LABELS = NUMBERS.map((share) => `${share}%`);
 
-// One round, s.
-const LEAD = 0.7; // the markers come in at the first half of 2023
-const STAGGER = 0.18; // from one row to the next
-const PER_HALF = 0.5;
+// Once, s: the markers settle within 2 s.
+const LEAD = 0.3; // the markers come in at the first half of 2023
+const STAGGER = 0.05; // from one row to the next
+const PER_HALF = 0.2;
 const TRAVEL = PER_HALF * LAST;
-const HOLD = 4.5;
-const LEAVE = 0.7; // the markers go
 const HELD_AT = LEAD + STAGGER * (COUNT - 1) + TRAVEL;
-const ROUND = HELD_AT + HOLD + LEAVE;
+// After that, in each row: a faint dot through the same shares, again and again.
+const GHOST_HALF = 0.4; // s per half-year
+const GHOST_TRAVEL = GHOST_HALF * LAST;
+const GHOST_ROUND = GHOST_TRAVEL + 0.6; // it fades at the marker, then starts again
+const GHOST_STAGGER = 0.27; // from one row to the next
 
 const MARKER = 4; // px, radius
 
@@ -86,8 +89,8 @@ export default defineFigure({
     const { tracking, cap, space1 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: all markers settled
-    const time = still ? HELD_AT : idle % ROUND;
-    const leaving = still ? 0 : clamp01((time - HELD_AT - HOLD) / LEAVE);
+    const time = still ? HELD_AT : idle;
+    const leaving = 0;
 
     ctx.font = state.font;
     ctx.letterSpacing = `${tracking}px`;
@@ -141,6 +144,19 @@ export default defineFigure({
       ctx.globalAlpha = shown * lerp(0.55, 1, settled * (1 - leaving));
       ctx.strokeRect(bandX, y - bandHeight / 2 + 0.5, Math.round(BAND * 2 * unit), bandHeight);
 
+      // The faint dot: straight from half-year to half-year, gone at the marker.
+      const ghost = still || time < HELD_AT ? -1 : (time - HELD_AT + row * GHOST_STAGGER) % GHOST_ROUND;
+      if (ghost >= 0) {
+        const ghostAt = clamp01(ghost / GHOST_TRAVEL) * LAST;
+        const ghostHalf = Math.min(Math.floor(ghostAt), LAST - 1);
+        const ghostShare = lerp(shares[ghostHalf], shares[ghostHalf + 1], ghostAt - ghostHalf);
+        ctx.fillStyle = colors.ink;
+        ctx.globalAlpha = shown * 0.45 * clamp01(ghost / 0.3) * (1 - clamp01((ghost - GHOST_TRAVEL) / 0.4));
+        ctx.beginPath();
+        ctx.arc(left + ghostShare * unit, y + 0.5, MARKER - 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       // The marker.
       ctx.fillStyle = colors.ink;
       ctx.globalAlpha = shown * visible;
@@ -162,8 +178,8 @@ export default defineFigure({
       ctx.fillStyle = colors.dim;
       ctx.fillText(cached.text, 0, y + space1 + cap);
 
-      // The slot of the next half-year: empty, pending.
-      ctx.globalAlpha = shown;
+      // The slot of the next half-year: empty, pending. It breathes.
+      ctx.globalAlpha = shown * (still ? 1 : 0.7 + 0.3 * Math.sin(idle * 1.6 - row * 0.5));
       ctx.strokeStyle = colors.dim;
       ctx.setLineDash(state.dash);
       ctx.strokeRect(slotX + 0.5, y - Math.floor(slotHeight / 2) + 0.5, slotWidth - 1, slotHeight);
