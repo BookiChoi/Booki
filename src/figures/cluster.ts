@@ -7,6 +7,7 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
  * Fig. 01 of Online Retail. Main verb: cluster. Known customers, one dot for every five, drift in
  * a loose cloud. Then each goes to its group: more or fewer orders, more or less spend than the
  * typical customer. A bar under each group fills to its share of sales. One group carries the shop.
+ * The clusters stay and stir; a thin stream of dots keeps running from each into its bar.
  */
 
 const PER_DOT = 5;
@@ -37,16 +38,15 @@ const ROW_LABELS = [`MORE THAN £${customers.medianSpend}`, `£${customers.media
 const LEGEND = `1 DOT = ${PER_DOT} CUSTOMERS`;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // angle from one dot of a cluster to the next
 
-// One round, s.
-const LEAD = 1; // the cloud
-const SPREAD = 0.6; // the dots do not leave together
-const GATHER = 1.4; // a dot, to its group
-const BAR = 0.9;
-const HOLD = 3;
-const BACK = 1.5; // to the cloud
+// Once, s: clustered, with the bars, within 2 s.
+const LEAD = 0.1; // the cloud
+const SPREAD = 0.4; // the dots do not leave together
+const GATHER = 1; // a dot, to its group
+const BAR = 0.5;
 const BARS_AT = LEAD + SPREAD + GATHER;
-const BACK_AT = BARS_AT + BAR + HOLD;
-const ROUND = BACK_AT + BACK + 0.3;
+// After that, per bar: dots from the cluster down into the bar. For the eye only; no rate.
+const FEED = 5; // dots
+const FEED_SPEED = 0.6; // of the way, per s
 const DRIFT = 10; // px, in the cloud
 const JITTER = 0.7; // px, in a cluster
 const BAR_HEIGHT = 3;
@@ -79,12 +79,16 @@ export default defineFigure({
     const toX = new Float32Array(DOTS);
     const toY = new Float32Array(DOTS);
     const phase = new Float32Array(DOTS);
+    const feedX: number[] = []; // per group: under its cluster, where the stream starts
+    const feedY: number[] = [];
     let index = 0;
     for (const group of GROUPS) {
       const centreX = regionX[group.column] + regionWidth / 2;
       const centreY = regionY[group.row] + (clusterTop + clusterBottom) / 2;
       // The same density in all four: the area of a cluster follows its customers.
       const radius = largest * Math.sqrt(group.dots / LARGEST);
+      feedX.push(centreX);
+      feedY.push(centreY + radius + dot * 2);
       for (let i = 0; i < group.dots; i++, index++) {
         const distance = radius * Math.sqrt((i + 0.5) / group.dots);
         toX[index] = centreX + Math.cos(i * GOLDEN) * distance;
@@ -108,6 +112,8 @@ export default defineFigure({
       toX,
       toY,
       phase,
+      feedX,
+      feedY,
       columnsY: regionY[1] + regionHeight + space3 + cap,
       legendWidth: widthOf(LEGEND),
       keyWidth: readoutKeyWidth(tokens, KEYS),
@@ -119,8 +125,8 @@ export default defineFigure({
     const { tracking, cap, space1, space2, space3 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: clustered, with the bars
-    const time = still ? BACK_AT : idle % ROUND;
-    const kept = still ? 1 : 1 - easeInOutCubic(clamp01((time - BACK_AT) / BACK));
+    const time = idle;
+    const kept = 1;
     const sorted = (still ? 1 : easeInOutCubic(clamp01((time - LEAD) / (SPREAD + GATHER)))) * kept;
     const filled = (still ? 1 : easeOutCubic(clamp01((time - BARS_AT) / BAR))) * kept;
 
@@ -140,7 +146,8 @@ export default defineFigure({
     ctx.fillText(LEGEND, state.width - state.legendWidth, state.textSize);
 
     let index = 0;
-    for (const group of GROUPS) {
+    for (let g = 0; g < GROUPS.length; g++) {
+      const group = GROUPS[g];
       const x = regionX[group.column];
       const y = regionY[group.row];
 
@@ -190,6 +197,21 @@ export default defineFigure({
       ctx.globalAlpha = shown * clamp01(filled * 2);
       ctx.fillStyle = colors.ink;
       ctx.fillText(group.shareLabel, barX + space2, barY - space2);
+
+      // The stream into the bar.
+      if (still || filled < 1) continue;
+      const fill = Math.max((barWidth * group.share) / 100, space2);
+      ctx.fillStyle = group.isTop ? colors.accent : colors.ink;
+      for (let k = 0; k < FEED; k++) {
+        const way = (idle * FEED_SPEED + k / FEED + g * 0.13) % 1;
+        ctx.globalAlpha = shown * 0.8 * clamp01(way * 5) * clamp01((1 - way) * 5);
+        ctx.fillRect(
+          lerp(state.feedX[g], barX + fill * ((k * 0.37 + 0.2) % 1), way * way) - 1,
+          lerp(state.feedY[g], barY, way) - 1,
+          2,
+          2,
+        );
+      }
     }
 
     drawReadout(ctx, state, colors, shown, KEYS, VALUES, state.keyWidth);

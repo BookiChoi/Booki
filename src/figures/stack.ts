@@ -6,7 +6,9 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
 /*
  * Fig. 05 of Online Retail. Main verb: stack. Products stack up in the left column, best sellers
  * first, one chip for every ten. The right column fills with their share of sales. The first 803
- * products already carry 78.2%, 868 reach 80%; all the others add the last fifth.
+ * products already carry 78.2%, 868 reach 80%; all the others add the last fifth. The full
+ * columns stay; on top, one chip after the other is replaced by a new one, so there are
+ * always 402.
  */
 
 const PER_CHIP = 10;
@@ -41,18 +43,17 @@ function shareOf(count: number) {
   return 100;
 }
 
-// One round, s: to 803, a pause, to 868, a pause, all the others, hold, empty.
-const LEAD = 0.4;
-const FIRST = 1.6;
-const PAUSE = 0.9;
-const SECOND = 0.5;
-const REST = 2;
-const HOLD = 3;
-const EMPTY = 1.2;
+// Once, s: to 803, a pause, to 868, a pause, all the others. Full within 2 s.
+const LEAD = 0.1;
+const FIRST = 0.5;
+const PAUSE = 0.2;
+const SECOND = 0.2;
+const REST = 0.7;
 const SECOND_AT = LEAD + FIRST + PAUSE;
 const REST_AT = SECOND_AT + SECOND + PAUSE;
-const EMPTY_AT = REST_AT + REST + HOLD;
-const ROUND = EMPTY_AT + EMPTY + 0.4;
+const FULL_AT = REST_AT + REST;
+// After that: a new chip lands in the top row, in the place of one that fades. For the eye only.
+const LAND = 0.6; // s per chip
 
 export default defineFigure({
   ariaLabel:
@@ -104,8 +105,12 @@ export default defineFigure({
     const { tracking, cap, space1, space2, space3 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: both columns full, with both marks
-    const time = still ? EMPTY_AT : idle % ROUND;
-    const emptied = still ? 0 : easeInOutCubic(clamp01((time - EMPTY_AT) / EMPTY));
+    const time = idle;
+    const emptied = 0;
+    // The place in the top row that gets a new chip, and how far that chip has come.
+    const landing = still || time < FULL_AT ? -1 : (time - FULL_AT) / LAND;
+    const place = landing < 0 ? -1 : CHIPS - 1 - (Math.floor(landing) % PER_ROW);
+    const landed = landing - Math.floor(landing);
     // Products stacked so far.
     const count =
       (still
@@ -150,10 +155,16 @@ export default defineFigure({
       const from = chip * PER_CHIP;
       const isFifth = from < products.top20Count;
       ctx.fillStyle = isFifth ? colors.accent : colors.ink;
-      ctx.globalAlpha = shown * clamp01(chips - chip) * (isFifth ? 1 : from < products.for80Count ? 0.9 : 0.3);
+      // The new chip falls into its place, bright, and settles to grey; the old one is gone.
+      const fresh = chip === place;
+      const fall = fresh ? (1 - easeOutCubic(clamp01(landed / 0.5))) * state.space5 * 2 : 0;
+      ctx.globalAlpha =
+        shown *
+        clamp01(chips - chip) *
+        (isFifth ? 1 : from < products.for80Count ? 0.9 : fresh ? lerp(0.9, 0.3, clamp01(landed * 2 - 1)) * clamp01(landed * 6) : 0.3);
       ctx.fillRect(
         leftX + (chip % PER_ROW) * chipWidth,
-        base - (Math.floor(chip / PER_ROW) + 1) * chipHeight + gap,
+        base - (Math.floor(chip / PER_ROW) + 1) * chipHeight + gap - fall,
         chipWidth - (chipWidth >= 4 ? 1 : 0),
         chipHeight - gap,
       );

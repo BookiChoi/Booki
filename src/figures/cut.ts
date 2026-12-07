@@ -35,7 +35,7 @@ const NUMBER_LABELS = NUMBERS.map((value) => (value ? `£${value / 1e6}M` : '£0
 const LEAD = 1.4; // before
 const SLICE = 0.6; // the line, across the two bars
 const LIFT = 0.9; // the slices lift off and fade
-const HOLD = 3;
+const HOLD = 2;
 const RETURN = 0.8;
 const AFTER_AT = LEAD + SLICE;
 const RETURN_AT = AFTER_AT + LIFT + HOLD;

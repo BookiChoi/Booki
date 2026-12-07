@@ -6,7 +6,8 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
 /*
  * Fig. 02 of Online Retail. Main verb: slide. Four rows, four order sizes. In each row a marker
  * starts at the share of orders above that size and slides to their share of sales, on one scale
- * from 0 to 100%. The marker goes far: few orders, much of the sales.
+ * from 0 to 100%. The marker goes far: few orders, much of the sales. The markers stay; small
+ * dots keep running along each trail, from the orders to the sales.
  */
 
 const ROWS = orderThresholds.map(({ over, ordersPct, salesPct }) => ({
@@ -23,14 +24,14 @@ const POLES = ['SHARE OF ORDERS', 'SHARE OF SALES'];
 const NUMBERS = [0, 25, 50, 75, 100];
 const NUMBER_LABELS = NUMBERS.map((share) => `${share}%`);
 
-// One round, s.
-const LEAD = 0.6;
-const PER_ROW = 1; // from one row to the next
-const SLIDE = 0.8;
-const HOLD = 3;
-const BACK = 0.9;
+// Once, s: all markers there within 2 s.
+const LEAD = 0.1;
+const PER_ROW = 0.3; // from one row to the next
+const SLIDE = 0.7;
 const HELD_AT = LEAD + PER_ROW * (ROWS.length - 1) + SLIDE;
-const ROUND = HELD_AT + HOLD + BACK + 0.4;
+// After that, on each trail: dots from the tick to the marker. For the eye only.
+const FLOW = 3; // dots
+const FLOW_SPEED = 0.45; // of the trail, per s
 const DOT = 4; // px, radius of a marker
 
 export default defineFigure({
@@ -68,8 +69,8 @@ export default defineFigure({
     const { tracking, cap, space1, space2, space3 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: all markers at the share of sales, with their trails
-    const time = still ? HELD_AT : idle % ROUND;
-    const kept = still ? 1 : 1 - easeInOutCubic(clamp01((time - HELD_AT - HOLD) / BACK));
+    const time = still ? HELD_AT : idle;
+    const kept = 1;
 
     ctx.font = state.font;
     ctx.letterSpacing = `${tracking}px`;
@@ -122,6 +123,16 @@ export default defineFigure({
       ctx.fill();
       ctx.globalAlpha = shown * clamp01(slid * 5 - 4);
       ctx.fillText(toLabel, toX[row] + DOT + space2, y + 0.5 + cap / 2);
+
+      // The flow along the trail.
+      if (still || slid < 1) continue;
+      for (let k = 0; k < FLOW; k++) {
+        const way = (idle * FLOW_SPEED + k / FLOW + row * 0.21) % 1;
+        ctx.globalAlpha = shown * clamp01(way * 6) * clamp01((1 - way) * 6);
+        ctx.beginPath();
+        ctx.arc(lerp(fromX[row] + DOT, toX[row] - DOT, way), y + 0.5, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     drawReadout(ctx, state, colors, shown, KEYS, VALUES, state.keyWidth);
