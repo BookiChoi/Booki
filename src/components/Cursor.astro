@@ -19,6 +19,7 @@
       const copy = element.cloneNode(true) as HTMLElement;
       copy.removeAttribute('data-cursor-target');
       copy.style.position = 'absolute';
+      copy.style.margin = '0';
       overlap.append(copy);
       return { element, copy, touchesInk: (() => false) as InkMask };
     },
@@ -84,6 +85,15 @@
   if (matchMedia('(pointer: fine)').matches) {
     document.fonts.ready.then(measure);
     window.addEventListener('resize', measure);
+
+    // A target can change its text: ( READ ) <-> ( CLOSE ).
+    for (const target of targets) {
+      new MutationObserver(() => {
+        target.copy.replaceChildren(...target.element.cloneNode(true).childNodes);
+        target.touchesInk = createInkMask(target.element, dot.offsetWidth / 2);
+        schedule();
+      }).observe(target.element, { childList: true });
+    }
   }
 </script>
 

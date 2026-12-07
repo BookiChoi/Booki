@@ -80,12 +80,16 @@
   --card-hover-lift: calc(var(--card-width) * 0.0962); /* 60: hovered card moves up, same size */
   --card-wave: 0.48;               /* lift of the cards near the pointer, as a share of the hover lift */
 
+  /* ---------- Project sections ---------- */
+  --read-duration: 400ms;          /* ( READ ) opens and closes the detail text */
+
   /* ---------- Page transitions ---------- */
   --surface-fade: 500ms;           /* landing white -> list black background fade */
 
   /* ---------- Color: semantic, light pages (landing, about) ---------- */
   --bg: var(--color-white);
   --fg: var(--color-ink);
+  --header-color: var(--fg);
 
   /* ---------- Color: semantic, dark surfaces (project list, detail sections) ---------- */
   --dark-bg: var(--color-black);
@@ -144,7 +148,12 @@
   --about-measure: 12.8em;       /* 1280 at 100px text: from the line breaks in Figma 659 */
   --chrome-inset: var(--space-5);/* 24px both sides: logo triangle + top-right nav label */
   --logo-size: 1.6875rem;        /* 27px triangle */
-  --section-text-col: 30.375rem; /* 486px */
+  --section-text-col: clamp(18rem, 25.3125vw, 30.375rem); /* 486 at 1920 */
+  --section-top: 4.875rem;       /* 78: top of the section to the number */
+  --section-body-gap: 6rem;      /* 96: title to body, body at 285 */
+  --section-read-gap: 2.3125rem; /* 37: body to ( READ ), at 401 with three lines of body */
+  --section-figure-top: 11.125rem; /* 178: top of the section to the figure */
+  --section-figure-bottom: 6rem; /* 96: least space below the figure: caption of two lines and 48 */
   --figure-ratio: 16 / 9;        /* figure placement in Figma is rough; ratio only */
   --content-max: 120rem;         /* 1920 */
 
@@ -158,6 +167,13 @@
   /* A black dot would disappear, so the dot keeps its colour and the text under it turns black. */
   --cursor-hover-color: var(--cursor-color);
   --cursor-overlap-color: var(--color-black);
+}
+
+/* Project detail sections: header and dot in the project accent. */
+[data-surface="dark"][data-project] {
+  --header-color: var(--project-accent);
+  --cursor-color: var(--project-accent);
+  --cursor-hover-text: var(--project-accent);
 }
 
 /* Project colour: <html data-surface="project" data-project="<slug>"> (detail hero).
@@ -174,6 +190,7 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --surface-fade: 0ms;
+    --read-duration: 0ms;
   }
 }
 

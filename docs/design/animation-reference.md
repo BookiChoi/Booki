@@ -63,7 +63,7 @@ Some figures repeat steps 1–3 for several "moves" (`MOVE 01 / 05`), with each 
 
 ## 4. How it's triggered
 
-- **Normal scroll (decided).** Text and figure scroll together like a normal page, with no pinning or snapping (confirmed by the user from the reference site). A figure starts its sequence from phase 0 when it enters the viewport (IntersectionObserver). It is not scroll-scrubbed.
+- **Section snap (decided 2026-12-07, replaces plain normal scroll).** Text and figure scroll together, and the page snaps to one section per screen. No pinning. A figure starts its sequence from phase 0 when it enters the viewport (IntersectionObserver). It is not scroll-scrubbed.
 - Video A also has a 3D stacked-plates overview mode with keyboard controls. **Excluded (decided):** we are not building it.
 - Leaving a section probably resets it (guess). Coming back replays the sequence.
 

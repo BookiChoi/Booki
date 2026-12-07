@@ -1,0 +1,201 @@
+---
+// <Section> in the project MDX files: text on the left, figure on the right.
+import Figure from './Figure.astro';
+
+interface Props {
+  title: string;
+  /** File name in src/figures/, without .ts. */
+  figure: string;
+  /** "Fig. 01 Title. One or two sentences." */
+  caption: string;
+}
+
+const { title, figure, caption } = Astro.props;
+
+// MDX puts <Read> inside the paragraph before it, unless there is an empty line in between.
+// A button and a panel are not allowed in a paragraph, so take the detail out and place it here.
+const content = await Astro.slots.render('default');
+const [mark, detail = ''] = content.match(/<!--read-->([\s\S]*?)<!--\/read-->/) ?? [''];
+const body = content.replace(mark, '').replace(/<p>\s*<\/p>/g, '');
+const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${detail}</p>`;
+---
+
+<section>
+  <div class="text">
+    <p class="number" aria-hidden="true"></p>
+    <h2>{title}</h2>
+    <div class="body" set:html={body} />
+    {
+      detailHtml.trim() && (
+        <>
+          <button class="label" type="button" aria-expanded="false" data-cursor-target>
+            ( Read )
+          </button>
+          <div class="detail">
+            <div class="clip">
+              <div class="body" set:html={detailHtml} />
+            </div>
+          </div>
+        </>
+      )
+    }
+  </div>
+  <div class="figure">
+    <Figure name={figure} caption={caption} />
+  </div>
+</section>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('section button[aria-expanded]')) {
+    button.addEventListener('click', () => {
+      const open = button.ariaExpanded !== 'true';
+      button.ariaExpanded = String(open);
+      button.textContent = open ? '( Close )' : '( Read )';
+    });
+  }
+
+  // Dev only: a section has to fit one screen, also with its detail open.
+  if (import.meta.env.DEV) {
+    const check = () => {
+      if (matchMedia('(width < 1024px)').matches) return;
+      document.querySelectorAll<HTMLElement>('.sections > section').forEach((section, index) => {
+        const text = section.querySelector<HTMLElement>('.text')!;
+        const figure = section.querySelector<HTMLElement>('.figure')!;
+        const detail = section.querySelector<HTMLElement>('.detail');
+        const hidden = detail ? detail.firstElementChild!.scrollHeight - detail.offsetHeight : 0;
+        const height =
+          Math.max(text.offsetHeight + hidden, figure.offsetHeight) +
+          parseFloat(getComputedStyle(section).paddingBottom);
+        if (height <= innerHeight) return;
+        const title = section.querySelector('h2')!.textContent;
+        console.warn(
+          `Section ${index + 1} "${title}" needs ${Math.ceil(height)}px with its detail open, but the window is ${innerHeight}px high. Shorten the text.`,
+        );
+      });
+    };
+    let timer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(check, 300);
+    });
+    document.fonts.ready.then(check);
+  }
+</script>
+
+<style>
+  /* 1 -> 001 */
+  @counter-style section-number {
+    system: extends decimal;
+    pad: 3 '0';
+  }
+
+  section {
+    display: grid;
+    grid-template-columns: var(--section-text-col) minmax(0, 1fr);
+    /* Both columns start at the top, so the figure stays put when the text gets longer. */
+    align-items: start;
+    column-gap: var(--space-9);
+    max-width: var(--content-max);
+    min-height: 100svh;
+    margin-inline: auto;
+    padding: 0 var(--page-inset-fluid) var(--space-7);
+    counter-increment: section;
+  }
+
+  .text {
+    padding-top: var(--section-top);
+  }
+
+  /* In a low window the figure gets smaller, so that it fits the screen with its caption. */
+  .figure {
+    justify-self: end;
+    width: min(
+      100%,
+      (100svh - var(--section-figure-top) - var(--section-figure-bottom)) * (var(--figure-ratio))
+    );
+    padding-top: var(--section-figure-top);
+  }
+
+  .number,
+  h2 {
+    font-size: var(--text-h2);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .number {
+    color: var(--project-accent);
+  }
+
+  .number::before {
+    content: counter(section, section-number);
+  }
+
+  h2 {
+    margin-bottom: var(--section-body-gap);
+  }
+
+  .body :global(p + p) {
+    margin-top: 1lh;
+  }
+
+  button {
+    position: relative;
+    display: block;
+    margin-top: var(--section-read-gap);
+    border: 0;
+    background: none;
+    color: var(--project-label);
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  /* Without the custom cursor. With it, Cursor.astro sets the hover colour. */
+  :global(html:not([data-cursor-active])) button:hover {
+    color: var(--project-accent);
+  }
+
+  /* Clickable wherever the cursor dot touches the label, not only under its centre. */
+  button::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--cursor-size) / -2);
+  }
+
+  .detail {
+    display: grid;
+    grid-template-rows: 0fr;
+    /* Closed: not for the keyboard or screen readers either. */
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--read-duration) ease-in-out,
+      visibility var(--read-duration);
+  }
+
+  button[aria-expanded='true'] + .detail {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+
+  .clip {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .clip .body {
+    padding-top: var(--space-6);
+  }
+
+  @media (width < 1024px) {
+    section {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+      padding-bottom: var(--space-10);
+    }
+
+    .figure {
+      width: 100%;
+      padding-top: var(--space-7);
+    }
+  }
+</style>

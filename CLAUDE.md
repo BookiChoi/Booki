@@ -24,8 +24,9 @@ Exists now:
 - `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`
 - `src/components/LandingHero.astro`: "Booki"
 - `src/pages/about.astro`: About page. The copy is in `src/content/about.md` (final; paragraphs separated by an empty line). Edit the text only there.
-- `src/pages/projects/[slug].astro`: project detail page, one per collection entry (hero only so far; the MDX body is not rendered yet)
+- `src/pages/projects/[slug].astro`: project detail page, one per collection entry: hero, then the sections from the MDX body. Also the project colour → black switch
 - `src/components/ProjectHero.astro`: detail hero: index, title, category
+- `src/components/ProjectSection.astro`, `src/components/Read.astro`: `<Section>` and `<Read>` in the project MDX files (no import needed)
 - `src/components/ProjectList.astro`: project card carousel, and the white → black switch
 - `src/content.config.ts`, `src/content/projects/<slug>.mdx`: the projects collection (placeholder text and categories so far)
 - `src/assets/cards/`: one card PNG per project, referenced from `card` in the frontmatter
@@ -97,7 +98,7 @@ Exists now:
   - A horizontal wheel moves the track and then snaps; a vertical wheel scrolls the page.
   - After 3s without input the track drifts left (`--carousel-speed`). A hovered or focused project holds it.
 - Landing → list: when the list section passes half the viewport, the background fades white → black (`--surface-fade`, 500ms). Instant with reduced motion.
-- Landing ↔ list snapping: each is one full screen and the page snaps to one of them (CSS `scroll-snap-type: y mandatory` in `index.astro`, landing page only). Off with reduced motion: normal scroll.
+- Landing ↔ list snapping: each is one full screen and the page snaps to one of them (CSS `scroll-snap-type: y mandatory` in `index.astro`). Off with reduced motion: normal scroll.
 - The 3D stacked-plates scene from the animation reference (`docs/design/animation-reference.md`) is **out of scope**.
 
 ## Theming
@@ -117,7 +118,8 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 - `▲` and `( ABOUT )` on black pages: the dot keeps its colour, the part of the text under it turns #000000, and the rest takes the hover colour (#FF3E21 on the project list, `--project-accent` on detail pages). Set by the `data-surface="dark"` tokens.
 - `▲` and `( ABOUT )` on the detail hero: dot and text are both `--project-fg`; only the part of the text under the dot turns `--project-bg`.
 - About text: same ink hit test. The dot stays #000000 and the part of the text under it turns `--cursor-text-overlap-color` (#FFFFFF); the rest keeps its colour. A target can override `--cursor-hover-text` and `--cursor-overlap-color` in its own styles.
-- Other small labels (`( READ )`, category labels): only the text colour changes on hover (`--project-accent` on black pages).
+- `( READ )` / `( CLOSE )`: same as the header links on black pages. The part under the dot turns #000000, the rest `--project-accent`.
+- Other small labels (category labels): only the text colour changes on hover (`--project-accent` on black pages).
 - Project list cards: no cursor effect; the card reacts instead.
 - `cursor: none` + one `position: fixed` element moved with `transform` in rAF. Disable on touch devices (`pointer: coarse`).
 
@@ -132,8 +134,17 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 ## Project detail page
 
 - Hero: title from `heroTitle` in the frontmatter (with `\n` for a line break), or `title` if it is not set; index from `order`; label from `category`. No entrance animation.
-- Normal scroll. Text and figure scroll together; no pinning, no scroll snapping, no scroll-scrubbing.
-- Each section: number `001` + title, short body, `( READ )` label; figure on the right with a caption below.
+- The page snaps like the landing: the hero and each section are one full screen (CSS `scroll-snap-type: y mandatory` in `[slug].astro`). No snap below 1024px or with reduced motion. Text and figure scroll together; no pinning, no scroll-scrubbing.
+- **Content rule: a section must fit one screen, also with `( READ )` open.** Result: 1–2 sentences. `<Read>`: 1–2 short paragraphs. The dev server warns in the browser console when a section is taller than the window. In a low window the figure gets smaller, the text does not.
+- Hero → sections: when the first section passes half the viewport, the background fades to black (`--surface-fade`), and the header and cursor take `--project-accent`. Instant with reduced motion.
+- Each section: number `001` + title, short body, `( READ )` label; figure on the right with a caption below. The number is automatic. In MDX:
+  ```mdx
+  <Section title="..." figure="demo" caption="Fig. 01 Title. One sentence.">
+    Result in one or two sentences.
+    <Read>Longer detail: method, numbers, caveats.</Read>
+  </Section>
+  ```
+- `( READ )` is a button, not a link: it opens the `<Read>` text below it and becomes `( CLOSE )` (`--read-duration`, instant with reduced motion). The figure does not move while text and figure are side by side. No `<Read>`, no label.
 - Figure size/position in Figma is approximate. Implement as: the area right of the 486px text column, about 16:9, right edge aligned to the page inset (no overflow).
 - Caption format: `Fig. 0X Title. One or two sentences.` The caption is DOM text, not canvas text.
 

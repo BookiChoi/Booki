@@ -30,7 +30,7 @@ const isAbout = Astro.url.pathname.startsWith(`${base}about`);
     align-items: center;
     justify-content: space-between;
     padding: var(--chrome-inset);
-    color: var(--fg);
+    color: var(--header-color);
     /* Stay readable over scrolling text. Inverting first cancels the difference on white,
        so the token colours (normal and hover) come out exact there. */
     filter: invert(1);
@@ -48,6 +48,11 @@ const isAbout = Astro.url.pathname.startsWith(`${base}about`);
     transition-duration: 0s;
     transition-delay: var(--surface-fade);
     transition-behavior: allow-discrete;
+  }
+
+  /* Project detail: there is no blend to wait for, so the colour fades with the background. */
+  :global([data-project][data-surface]) header {
+    transition: color var(--surface-fade);
   }
 
   a {

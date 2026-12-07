@@ -1,7 +1,9 @@
 ---
 import type { GetStaticPaths } from 'astro';
-import { getCollection } from 'astro:content';
+import { getCollection, render } from 'astro:content';
 import ProjectHero from '../../components/ProjectHero.astro';
+import ProjectSection from '../../components/ProjectSection.astro';
+import Read from '../../components/Read.astro';
 import Layout from '../../layouts/Layout.astro';
 
 export const getStaticPaths = (async () => {
@@ -11,8 +13,43 @@ export const getStaticPaths = (async () => {
 
 const { project } = Astro.props;
 const { title, heroTitle, order, category } = project.data;
+const { Content } = await render(project);
 ---
 
 <Layout title={title} project={project.id}>
   <ProjectHero title={heroTitle ?? title} order={order} category={category} />
+  <div class="sections">
+    <Content components={{ Section: ProjectSection, Read }} />
+  </div>
 </Layout>
+
+<script>
+  // Project colour -> black, once the sections cover half of the viewport.
+  new IntersectionObserver(
+    ([entry]) => {
+      document.documentElement.dataset.surface = entry.isIntersecting ? 'dark' : 'project';
+    },
+    { rootMargin: '0px 0px -50% 0px' },
+  ).observe(document.querySelector('.sections')!);
+</script>
+
+<style>
+  .sections {
+    counter-reset: section;
+  }
+</style>
+
+<style is:global>
+  /* This page only: the scroll always ends on a full screen, the hero or a section.
+     Not when text and figure are stacked: a section is then taller than the screen. */
+  @media (width >= 1024px) and (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-snap-type: y mandatory;
+    }
+
+    main > section,
+    .sections > section {
+      scroll-snap-align: start;
+    }
+  }
+</style>
