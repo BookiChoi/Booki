@@ -134,7 +134,8 @@
   --tracking-label: 0.02em;          /* 0.24/12 */
   --tracking-eyebrow: 0.04em;        /* section text, down to --tracking-body: owner */
   --tracking-title: -0.04em;
-  --tracking-lede: -0.01em;          /* also <Pull> */
+  --tracking-lede: -0.01em;
+  --tracking-pull: -0.03em;
   --tracking-body: 0em;
   --tracking-figure: 0.1em;          /* labels drawn inside figures; animation-reference.md section 10, "wide" */
 
@@ -173,6 +174,7 @@
   --section-pull-gap: 2.5rem;    /* 40: above <Pull> */
   --read-paragraph-gap: 1em;
   --read-measure: 34em;          /* longest line of <Read> */
+  --caption-measure: 34em;       /* longest line of a caption: a short block, not one long line */
   --figure-ratio: 16 / 9;        /* figures below 1024px; beside the text they fill the height */
   --content-max: 120rem;         /* 1920 */
 

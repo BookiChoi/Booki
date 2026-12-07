@@ -100,6 +100,9 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
     margin-inline: auto;
     padding: 0 var(--page-inset-fluid) var(--space-7);
     counter-increment: section;
+    /* macOS draws light text on black too heavy. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   .text {
@@ -150,12 +153,13 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
     margin-bottom: var(--space-6);
     color: var(--text-strong);
     font-size: var(--size-title);
-    font-weight: var(--weight-medium);
+    font-weight: var(--weight-extrabold);
     letter-spacing: var(--tracking-title);
     line-height: var(--leading-title);
   }
 
   h2 span {
+    display: block;
     color: var(--text-title-rest);
   }
 

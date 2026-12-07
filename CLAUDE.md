@@ -146,12 +146,12 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
   ```
 - **Text hierarchy** (owner; replaces the single text style in Figma). Calm, with room around the text. Tokens only: `--size-*`, `--text-*` (colour), `--tracking-*`, `--leading-*`. Sizes are at 1920 / 1440.
   1. Eyebrow (the number `001`): 14px, `--text-dim`.
-  2. Two-tone title: 50 / 37.5px, `title` in `--text-strong`, then the optional `titleRest` in `--text-title-rest` on the same line(s).
+  2. Two-tone title: 50 / 37.5px, Extrabold, `title` in `--text-strong`, then the optional `titleRest` in `--text-title-rest`, always on a new line.
   3. Lede (the result): 28 / 21px, `--text-lede`, 32px under the title.
   4. Body (`<Read>`): 19 / 16px, `--text-body`, brighter than the lede. Lines of at most `--read-measure`.
   5. Bold emphasis (`**bold**`): Extrabold 800, `--text-strong`. 1–3 per section, on the numbers or words that carry the message.
   6. `<Pull>`: optional, one punchline at the end of a `<Read>`. 32 / 26px, Extrabold, `--text-strong`.
-  7. Caption: 12px, `Fig. 0X Title.` in `--text-strong`, the rest in `--text-dim` (split automatically after the title).
+  7. Caption: 12px, `Fig. 0X Title.` in `--text-strong`, the rest in `--text-dim` (split automatically after the title). Lines of at most `--caption-measure`.
 - `( READ )` is a button, not a link: it opens the `<Read>` text below it and becomes `( CLOSE )` (`--read-duration`, instant with reduced motion). The figure does not move while text and figure are side by side. No `<Read>`, no label.
 - Figure size/position in Figma is approximate. Implemented as: the whole area right of the 486px text column, to the page inset, and from the top of the section number down to the caption. No fixed ratio: the figure grows with the window height. Only when stacked (below 1024px) it is 16:9 (`--figure-ratio`).
 - A figure draws from edge to edge of its canvas, with its left edge in line with the caption, and must work in any ratio, from wide and low to taller than wide.
