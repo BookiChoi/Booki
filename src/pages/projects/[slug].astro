@@ -38,23 +38,99 @@ const { Content } = await render(project);
   // over sections, so the wheel is taken over: the first input above a threshold goes to the next
   // screen, and wheel input is then ignored for a fixed time. A trackpad keeps sending smaller
   // and smaller deltas after that (inertia, without a pause): those are ignored too, until a
-  // delta is larger than the one before it, which is a new push. Keys, the scrollbar and touch
-  // keep the CSS snap. Same condition as the snap below.
+  // delta is larger than the one before it, which is a new push.
+  // A section taller than the window (its detail is open in a low window) scrolls like a normal
+  // page first. The scroll stops at its edge, also in the middle of a fling, and only a new
+  // gesture goes on to the next screen. The browser cannot do this part: once it scrolls by
+  // itself, the rest of the gesture cannot be stopped at the edge.
+  // Keys do the same around a tall section. Other keys, the scrollbar and touch keep the CSS snap.
+  // Same condition as the snap below.
   const paged = matchMedia('(width >= 1024px) and (prefers-reduced-motion: no-preference)');
   const screens = [...document.querySelectorAll<HTMLElement>('main > section, .sections > section')];
   const LOCK = 700; // ms, wheel input ignored after a move
+  const EDGE = 300; // ms, the same after the scroll reached the edge of a tall section
   const LEAST = 4; // px, a smaller delta does not start a move
   const RISE = 1.3; // a delta this many times the two before it is a new push, not inertia
   const PUSH = 12; // px, and at least this large: a slow scroll jitters by a few px
   const PAUSE = 200; // ms without wheel input: whatever comes next is a new gesture
   const WATCH = 1000; // ms: a move that has not scrolled the page by then hands over to the browser
-  const topOf = (screen: HTMLElement) => screen.getBoundingClientRect().top + scrollY;
+  const GLIDE = 50; // ms, how closely the page follows the wheel inside a tall section
+  const ARROW = 40; // px, one arrow key press inside a tall section
+  const PAGE = 0.875; // of the window height, one page key press
   let lockedUntil = 0;
   let lastInput = 0;
+  let lastDelta = 0;
   let lastSize = 0; // |deltaY| of the event before
   let earlierSize = 0; // and of the one before that: a slow scroll jitters
   let coasting = false; // the deltas since the last move are its inertia
   let native = false; // the takeover failed once: the browser scrolls, with the CSS snap
+  let glideFrame = 0; // not 0 while the page glides to `goal`
+  let goal = 0;
+
+  /** First and last scroll position of a screen. The same one when it fits the window. */
+  function rangeOf(screen: HTMLElement) {
+    const { top, height } = screen.getBoundingClientRect();
+    const start = top + scrollY;
+    const extra = height - innerHeight;
+    return { start, end: extra > 1 ? start + extra : start };
+  }
+
+  /** The screen the page is on, or nearest to. */
+  function currentScreen() {
+    let current = 0;
+    for (let i = 1; i < screens.length; i++) {
+      if (screens[i].getBoundingClientRect().top <= innerHeight / 2) current = i;
+    }
+    return current;
+  }
+
+  function stopGlide() {
+    cancelAnimationFrame(glideFrame);
+    glideFrame = 0;
+  }
+
+  /** Scroll by `delta` inside a tall section. False if the page is at that edge already. */
+  function scrollInside(screen: HTMLElement, delta: number) {
+    const { start, end } = rangeOf(screen);
+    const position = glideFrame ? goal : scrollY;
+    if (end === start || (delta > 0 ? end - position : position - start) < 1) return false;
+    goal = Math.min(Math.max(position + delta, start), end);
+    if (goal === start || goal === end) {
+      coasting = true;
+      lockedUntil = performance.now() + EDGE;
+    } else {
+      coasting = false;
+    }
+    if (!glideFrame) {
+      let at = scrollY;
+      let last = performance.now();
+      const step = (now: number) => {
+        at += (goal - at) * (1 - Math.exp(-Math.max(now - last, 0) / GLIDE));
+        last = now;
+        if (Math.abs(goal - at) < 0.5) at = goal;
+        scrollTo({ top: at, behavior: 'instant' });
+        glideFrame = at === goal ? 0 : requestAnimationFrame(step);
+      };
+      glideFrame = requestAnimationFrame(step);
+    }
+    return true;
+  }
+
+  function goToNext(from: number, direction: number) {
+    const target = Math.min(Math.max(from + direction, 0), screens.length - 1);
+    coasting = true;
+    lockedUntil = performance.now() + LOCK;
+    if (target === from) return;
+    stopGlide();
+    const before = scrollY;
+    // Going up, a tall section shows its end first.
+    const { start, end } = rangeOf(screens[target]);
+    scrollTo({ top: direction > 0 ? start : end, behavior: 'smooth' });
+    // Never a dead wheel: if the page did not move, stop taking the wheel over.
+    setTimeout(() => {
+      if (Math.abs(scrollY - before) < 1) native = true;
+    }, WATCH);
+  }
 
   addEventListener(
     'wheel',
@@ -66,29 +142,47 @@ const { Content } = await render(project);
       const size = Math.abs(event.deltaY);
       const fresh =
         now - lastInput > PAUSE || (size >= PUSH && size > Math.max(lastSize, earlierSize) * RISE);
+      const reversed = event.deltaY * lastDelta < 0; // inertia never turns around
       lastInput = now;
+      lastDelta = event.deltaY;
       earlierSize = lastSize;
       lastSize = size;
-      if (now < lockedUntil || size < LEAST || (coasting && !fresh)) return;
+      if (now < lockedUntil) return;
 
-      // From the screen the page is on, or nearest to.
-      let from = 0;
-      for (let i = 1; i < screens.length; i++) {
-        if (Math.abs(topOf(screens[i]) - scrollY) < Math.abs(topOf(screens[from]) - scrollY)) from = i;
-      }
-      const target = Math.min(Math.max(from + Math.sign(event.deltaY), 0), screens.length - 1);
-      coasting = true;
-      lockedUntil = now + LOCK;
-      if (target === from) return;
-      const before = scrollY;
-      scrollTo({ top: topOf(screens[target]), behavior: 'smooth' });
-      // Never a dead wheel: if the page did not move, stop taking the wheel over.
-      setTimeout(() => {
-        if (Math.abs(scrollY - before) < 1) native = true;
-      }, WATCH);
+      const from = currentScreen();
+      const inertia = coasting && !fresh;
+      if ((!inertia || reversed) && scrollInside(screens[from], event.deltaY)) return;
+      if (size < LEAST || inertia) return;
+      goToNext(from, Math.sign(event.deltaY));
     },
     { passive: false },
   );
+
+  addEventListener('keydown', (event) => {
+    if (native || !paged.matches || event.defaultPrevented) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const page = innerHeight * PAGE;
+    const space = event.key === ' ';
+    if (space && (event.target as HTMLElement).closest('button')) return; // presses the button
+    if (event.shiftKey && !space) return;
+    const delta = space
+      ? event.shiftKey ? -page : page
+      : { ArrowDown: ARROW, ArrowUp: -ARROW, PageDown: page, PageUp: -page }[event.key];
+    if (!delta) return;
+
+    const from = currentScreen();
+    const direction = Math.sign(delta);
+    const isTall = (screen?: HTMLElement) => {
+      if (!screen) return false;
+      const { start, end } = rangeOf(screen);
+      return end > start;
+    };
+    if (!isTall(screens[from]) && !isTall(screens[from + direction])) return;
+    event.preventDefault();
+    if (scrollInside(screens[from], delta)) return;
+    // A key held down stops at the edge, like a fling.
+    if (!event.repeat) goToNext(from, direction);
+  });
 </script>
 
 <style>
