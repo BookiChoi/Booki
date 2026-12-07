@@ -162,3 +162,67 @@ Reference C is not a template to copy. It defines the genre every figure should 
 
 **Avoid**
 - Swarms, particles everywhere, constant jitter, glow on everything, several colours, playful bounce.
+
+## 11. Reference D: motion vocabulary catalogue (added 2026-12-07)
+
+Source: `화면 기록 2026-12-06 오후 9.44.16.mov` (180 s, 2982×1480 @ 120 fps), a scroll through one long essay site with ~25 figures. Read from ffmpeg stills (1 fps overview + 2–4 fps strips per figure), not watched as video, so timing is approximate. Stills: `animation-reference-stills/d##_seq_*.png` (12-frame strips, figure area cropped). d04/d05 are the same "loop" figure as Reference C (section 9).
+
+**What the whole set teaches.** Every figure is in the same genre (section 10), but almost no two figures use the same *kind* of motion. The variety comes from the verb, not the styling. Falling dots appear only once, and only as faint background texture (d24).
+
+| # | Figure (what it says) | What moves | Motion type | Pacing | Annotation / HUD | Data message it suits |
+|---|---|---|---|---|---|---|
+| d00 | Intro mark | outline of a shape draws on, then a second offset copy | draw-on | ~2 s, ease-out | none | opening / identity |
+| d01 | "Output got abundant, changed little" | 5 stacked horizontal lanes (labelled), a pointer pushes on a tilted top bar like a lever; then dots spray above while `GENERATED` counts up fast and `RETAINED 0` stays | lever + counter race | lever ~1 s, counter continuous | lane labels left, red accent on one lane | big input, zero output; "lots happened, nothing stuck" |
+| d02 | "Got it done, not always right" | grid of ~400 small glyphs fills in (waffle), then most dim to ghosts (`NEVER USED 78%`), one glyph enlarges and snaps into a connector; spare connectors drift past | fill → dim → pick one | fill ~3 s, dim ~1 s, snap ease-in-out | HUD 3 rows, one bottom caption | a share of a whole, then the one that matters |
+| d03 | Three promises | three pill labels appear in a diagonal cascade, each with a small sub-label | staggered appear + type-on | ~0.3 s apart, then still | sub-labels with L-shaped leaders | a short list of named items |
+| d04 | Five ideas (Ref C) | labelled nodes moved one per step | stepwise node move | ~2 s per move | `MOVE 01/05` | a sequence of named steps |
+| d05 | Compounding | ellipse in perspective; a colour sweep runs around the ring, `TURN` counts | orbit / sweep around a loop | ~3 s per turn | HUD `LINKS 5 OF 5 / TURN / KEPT` | repeated cycles that add up |
+| d06 | Engines need governors | a dot runs up a helix; the helix pitch stretches (`PITCH 1.00× → 1.86×`), three small "governor" markers clip on, pitch returns to ~1× (`STATE HELD`) | stretch then restrain | continuous run, pitch eases over ~6 s | labelled markers with leaders, HUD state word changes EVEN → STRETCHING → GOVERNING → HELD | runaway growth brought under control |
+| d07 | Toolset | four outlined part shapes on a shelf; copies assemble into towers one build at a time (`BUILDS 00 → 07`) | assemble / stack | one build every ~0.7 s | parts legend under the baseline, one question as caption | few parts → many combinations |
+| d08 | Layers at different speeds | 5 horizontal lanes scroll at different speeds (fast top, still bottom); a staircase line climbs above them, each landing labelled I, II, III, with drop lines to the lanes | parallel lanes + climbing staircase | lanes continuous, stair adds a step ~1/s | lane names + speed words, roman numerals | rates that differ; progress in steps |
+| d09 | Build the way we want the group to work | 9 rows mirrored about a vertical spine (left "how we work", right "what we build"), each row drawn on in turn; a red tick flags the row where the two sides don't match | mirrored rows draw-on + flag | ~0.6 s per row | numbered rows on the spine, legend block, red flag label | two-sided comparison, row by row; finding the mismatch |
+| d10 | Redesign the system, not the step | items flow left→right along a line through 6 gates; they pile up at the red constraint gate; the gate widens and the red mark jumps to the next gate | flow through gates + queue | continuous flow, constraint moves every few s | gate labels above, `CONSTRAINT / QUEUE 09` under the red gate, HUD `ACCEPTED` | bottleneck, funnel, where things wait |
+| d11 | Done right beats done | a row of blocks slides along; a vertical violet beam scans each one; the block under the beam lights; some go to a bracket `INSUFFICIENT EVIDENCE` | conveyor + scan gate | one block ~0.8 s | HUD `RESOLVED / PLAUSIBLE / RECALIBRATED`, beam labelled at both ends | checking / validation, pass vs hold |
+| d12 | Spend the dividend | Gantt-style roadmap bars; a red `CUT` line; the freed margin fills with green ticks; from an `EXPLORATION` point a fan of thin curves spreads and one becomes `THE FIND`, turning into a new bar; then a counterfactual where the roadmap fills 100% | cut + fill + fan-out | fill ~2 s, fan ~1.5 s, toggle | HUD with 3 rows, quarter ticks, labelled zones | freed capacity, what you get with vs without |
+| d13 | Make expertise executable | one template curve in a dashed box; a grid of 24 copies; when the template updates (v1 → v2) rays shoot from it to every copy and they recolour | broadcast / propagate | rays ~0.5 s, then quiet | HUD `APPLIED` counts, small legend | one change reaching many |
+| d14 | Context as infrastructure | sparse network; three red conflicting nodes merge into one teal hub (`REACH · DEFINED`); query lines keep arriving at it; a faint vertical scan line drifts | merge to hub | merge ~1 s, rays continuous | HUD `DEFINITIONS 3 → 1`, node labels | consolidation, many sources → one |
+| d15 | Learning part of the output | a marker climbs a staircase to `DONE`; red error dots above; each fix lays a new layer at the bottom of a stack (strata) and the staircase gets one step shorter (`STEPS TO DONE 09 → 07`) | accrete layers + shorten | one cycle ~2 s | HUD 3 rows, layer labels `CLASS FIXED · 7 INSTANCES` | each round leaves something that makes the next easier |
+| d16 | Design where judgment lives | a straight line splits into a lens of several curved strands, then rejoins; markers ride through; a person pin stands after; the lens widens slowly (`MODEL ZONE 67% → 75%`) | split / rejoin, slow widen | markers continuous, widen over ~8 s | zone labels under the line, small slider in HUD | uncertainty band; a range that grows with evidence |
+| d17 | Share the how, protect the what | 6 circles with slowly drifting dots inside; an orange diamond hops between circles along thin edges; at some edges it is stopped (`HELD`, red arc flash) | token hop + boundary | hop ~1 s, drift slow | legend top-left, circle labels | groups, membership, what crosses a boundary |
+| d18 | Make the work the interface | 5 small window cards (doc, deck, sheet...); dots travel on arcs from each card to a chat endpoint and stack there | arcs to one sink | dots continuous | HUD `ROUND TRIPS` counts | many sources feeding one place |
+| d19 | Built the governors first | wireframe isometric staircase; floor tiles under it fill with dot texture one labelled block at a time | build-up of blocks | ~0.8 s per block | labels under each block, 3-row legend top | foundations laid before the visible part |
+| d20 | When the factory becomes the product | a swarm of dots traces out a rectangle edge by edge (drawing the box), crossing a red vertical boundary; then disperses inside; step legend 1 / 2 / 3 | swarm draws a path | ~1 s per edge | red boundary labelled, step legend | something being built; a boundary that holds |
+| d21 | It changes the work itself | 5 horizontal sliders, each with left and right poles; the marker slides from left pole to right pole with a small range of ticks around it | slider shift | ~1 s per row | role label above, pole labels at both ends | before → after positions per category |
+| d22 | Held, not resolved | 7 wires, each with a dot held between two poles; a wire bends when plucked (by the cursor) and settles back | tension / spring | settle ~1 s | pole labels both ends, caption "Pluck a wire" | a value between two opposites; deviation from a centre |
+| d23 | Nine questions | 3×3 dials with hatched fills, each a different colour and a tiny chart inside; the active one glows and its question shows below | grid with one active | step every few s | numbered dials, question line as caption | a checklist / framework |
+| d24 | We get to build it | a stepped line chart climbs over a dot-grid area fill, colour changes along the line; faint short streaks fall in the background; two huge counters tick | draw-on stepped line + ambient | slow continuous | inline labels at events on the line | growth over time with marked events |
+
+**Patterns worth keeping**
+- **One verb per figure.** Each figure has one main motion (fill, split, scan, hop, assemble...). Small flourishes support it but never compete.
+- **The motion is the claim.** The verb is chosen from the sentence: "pile up at the gate" → queue; "one change reaches many" → broadcast; "kept in check" → stretch then restrain.
+- **HUD state words**, not only numbers: `EVEN → STRETCHING → GOVERNING → HELD`. The word tells the reader what phase they are watching.
+- **Counterfactual toggle** (d12): show the result, then briefly show "without it" and return.
+- **Ambient texture stays ambient.** The only falling streaks (d24) are faint, short, and behind the chart, never the subject.
+- **Accent colour per figure varies** in the reference (red, violet, orange, teal, green). For us the accent stays the project colour (figure-guide), so variety must come from motion and shape, not colour.
+
+## 12. Yellow Cap: suggested motions per section (proposal, not approved)
+
+Fig. 01 already uses falling dots that accrete into columns (gravity / accrete). The others below each use a different verb. Numbers are only those in `copy/yellow-cap.mdx`; anything else is marked TODO.
+
+| Fig | One sentence | Motion (verb) | Reference | Verified numbers used | Missing / to check |
+|---|---|---|---|---|---|
+| 02 | A year of rides from two fleets, kept apart the whole way | **split**: one line draws on, a divider slides in and splits it into two lanes at 46 : 253 width; the lanes ease apart and a dashed bracket `NEVER MIXED` appears; 12 month ticks draw under them | d16 split, d01 lanes | 46M, 253M, 12 months | none |
+| 03 | Cabs need few zones, apps need many | **draw-on with a rider**: two cumulative lines draw from rank 1; a marker rides each line and the HUD shows rank and share; the cab marker reaches the 80% guide at 36, the app marker at 128 | d08 staircase, d24 line | cabs: 5 → 1 in 5, 17 → 50%, 36 → 80%; apps: 5 → 1 in 14, 128 → 80% | shape between those ranks is unknown: draw dashed between verified points, or get the full curve (TODO) |
+| 04 | Airport rides bunch up for apps, spread out for cabs | **tension**: four horizontal wires with a zero mark; each dot is pulled from zero to its value and the wire bends, then settles; accent on +8.55 | d22 wires, d21 sliders | +8.55, +4.54 (apps), −1.06, −3.42 (cabs) | which airport each value belongs to (TODO, check) |
+| 05 | The weekend night share is almost double, all 12 months | **sweep**: a thin vertical cursor walks month by month; at each month a short line stretches from the weekday dot up to the weekend dot; December stays dimmer; HUD `MONTHS 01 → 12 / 12` | d11 scan beam | 12 / 12 months, "more than a quarter", "almost double" | the 24 monthly values (TODO) |
+| 06 | A smaller slice of a bigger pie | **scale / morph**: an outer frame (all cab rides) grows by +21%, the inner toll-zone frame grows only +9%, so it becomes a smaller share; bracket `SHARE ↓  TRIPS +9%` | d19 blocks, d20 frame | +9% zone trips, ~21% elsewhere | the 2024 and 2026 share values (TODO); apps line optional |
+| 07 | 775 checks, none outside tolerance | **gate**: dots move left to right through a checker gate one by one and stack into a 775-dot grid on the far side; the reject bracket `OUTSIDE TOLERANCE` stays empty at 0 | d10 gates, d11 scan | 775, 0 | none |
+
+## 13. Proposed additions to figure-guide.md (not applied yet)
+
+- **One verb per figure.** Name the main motion in the one-sentence step (e.g. "split", "sweep", "gate"). Flourishes may support it, never compete.
+- **Vary the verb.** No two figures in one project use the same main verb. Falling / gravity at most once per project.
+- **Pick the verb from the message.** Concentration → accrete. Two separate groups → split. Deviation from a baseline → tension. Same thing over time → sweep. Part of a growing whole → scale. Checking / pass rate → gate. One change reaching many → broadcast. Bottleneck → queue at a gate.
+- **Ambient motion stays ambient.** Background texture (streaks, drift) is faint and never the subject.
+- **Uncertain shape is dashed.** Where a line connects verified points with unknown values between them, draw that part dashed.
+- **HUD may show a state word** (e.g. `FILLING → HELD`) as well as numbers. Words must match the copy.
