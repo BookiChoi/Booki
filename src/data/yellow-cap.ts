@@ -43,15 +43,16 @@ export type Fleet = typeof YELLOW_CAB | typeof APPS;
 export const ZONES_FOR_80 = { [YELLOW_CAB]: 36, [APPS]: 128 } as const;
 
 /**
- * Share of rides (%) that end in the five most common destinations: from the airport, for the
- * fleet as a whole ("usual"), and the difference in percentage points.
+ * `fromAirport`: share of rides (%) from the airport that end in its five most common
+ * destinations. `topPickups`: share of all pickups of the fleet in its five busiest pickup zones,
+ * what the analysis compares it with. `difference`: in percentage points.
  * Source: outputs/q2/q2_airport_top5_vs_overall.csv.
  */
 export const AIRPORT_TOP_FIVE = [
-  { fleet: APPS, airport: 'LaGuardia', fromAirport: 15.72, usual: 7.17, difference: 8.55 },
-  { fleet: APPS, airport: 'JFK', fromAirport: 11.71, usual: 7.17, difference: 4.54 },
-  { fleet: YELLOW_CAB, airport: 'LaGuardia', fromAirport: 18.58, usual: 19.64, difference: -1.06 },
-  { fleet: YELLOW_CAB, airport: 'JFK', fromAirport: 16.22, usual: 19.64, difference: -3.42 },
+  { fleet: APPS, airport: 'LaGuardia', fromAirport: 15.72, topPickups: 7.17, difference: 8.55 },
+  { fleet: APPS, airport: 'JFK', fromAirport: 11.71, topPickups: 7.17, difference: 4.54 },
+  { fleet: YELLOW_CAB, airport: 'LaGuardia', fromAirport: 18.58, topPickups: 19.64, difference: -1.06 },
+  { fleet: YELLOW_CAB, airport: 'JFK', fromAirport: 16.22, topPickups: 19.64, difference: -3.42 },
 ] as const;
 
 /**
@@ -85,8 +86,8 @@ export const SMALLEST_LATE_NIGHT_GAP = { month: '2025-12', points: 10.08 } as co
 export const LATE_NIGHT_GAP = { yellowCab: 13.12, apps: 10.16 } as const;
 
 /**
- * Rides that start or end in the toll zone of lower Manhattan, and all valid rides, January to
- * September of the year before the toll (it started in January 2025) and of the year after.
+ * Rides that start or end in the toll zone, Manhattan below 60th Street, and all valid rides,
+ * January to September of the year before the toll (it started in January 2025) and of the year after.
  * `share` is the share of rides in the zone, %.
  * Source: q4_share_results.csv.
  */

@@ -12,7 +12,8 @@ How every new project detail page is made. Yellow Cap is the reference implement
 - Result first: 001 = the answer. One section = one screen = one message. 5-7 sections.
 - Title = punchline, split into title + titleRest (two-tone).
 - Look: 1-3 sentence result (lede), 1-3 **bold** key numbers per section max.
-- Read: 2-3 short paragraphs + one <Pull> + one <Credit> (data source + exact period).
+- Read: 2-3 short paragraphs + one <Pull> + one <Credit> (data source with link + exact period + the attribution its licence asks for).
+- Copy and figures always say the same thing. When a text changes, check its figure too: labels, HUD, ariaLabel, src/data, and what the motion implies.
 - Plain words for readers with no domain background; no jargon/abbreviations (pp, CI, HVFHV...).
 - Every number in copy must match the figure and the data file exactly.
 - Each section must fit one screen with READ open at 1440x900 and 1920x1080.

@@ -30,7 +30,7 @@ export const segments: { borough: string; room: string; share: number }[] = [
 export const top4Share = 84.2; // cell 33 (39.0 + 19.28 + 13.25 + 12.69 = 84.22)
 
 // outputs/q1_superhost_effect.csv. Write "difference", never "effect" (bookings may cause the badge). All p < 0.001.
-// ratio = lift_x as stated (cell 37); means are exact CSV values (dollars, estimated yearly revenue).
+// ratio = lift_x as stated (cell 37); means are exact CSV values (dollars, estimated yearly revenue per listing).
 export const superhost: { borough: string; room: string; superhostMean: number; regularMean: number; ratio: number }[] = [
   { borough: 'Brooklyn', room: 'Private room', superhostMean: 32027.872410936205, regularMean: 5319.8368237347295, ratio: 6.0 },
   { borough: 'Brooklyn', room: 'Entire home/apt', superhostMean: 40326.75537190083, regularMean: 11070.535834738617, ratio: 3.6 },
@@ -38,7 +38,7 @@ export const superhost: { borough: string; room: string; superhostMean: number; 
   { borough: 'Manhattan', room: 'Private room', superhostMean: 29009.647348951912, regularMean: 10456.994866529774, ratio: 2.8 },
 ];
 
-// outputs/q2_borough_review_trend.csv: reviews per year (stand-in for stays).
+// outputs/q2_borough_review_trend.csv: reviews per year (stand-in for demand).
 export const reviewYears = [2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
 export const reviews = {
   Manhattan: [180, 624, 1418, 2571, 4753, 9295, 13863, 17359, 23179, 29197, 11902, 27066, 40607, 49682, 46313, 55718],
@@ -81,6 +81,7 @@ export const hostCumulativePct: number[] = [
 ];
 export const hostMarks = { half: { hosts: 15, pct: 51.27 }, eighty: { hosts: 35, pct: 80.19 } };
 
-// Limits: revenue describes the most active ~30–45% of listings (cell 84); 28.9% no estimate; 54.7% of the rest $0;
+// Limits: 32.2% of all listings have estimated revenue above $0 (outputs/q1_segment_revenue.csv, listing_count ×
+// active_rate; cell 84 says "~30–45%": 45.3% is the same count over the listings with an estimate); 28.9% no estimate; 54.7% of the rest $0;
 // past occupancy estimate vs future calendar r = -0.108 (cell 27).
-export const limits = { describedPct: [30, 45] as const, noEstimatePct: 28.9, zeroOfRestPct: 54.7, calendarR: -0.108 };
+export const limits = { describedPct: 32.2, noEstimatePct: 28.9, zeroOfRestPct: 54.7, calendarR: -0.108 };

@@ -152,7 +152,7 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
     <Read>
       Two or three short paragraphs: method, numbers, caveats.
       <Pull>One punchline.</Pull>
-      <Credit>Data: source, period</Credit>
+      <Credit>Data: [source](https://…), period, licence, aggregated</Credit>
     </Read>
   </Section>
   ```
@@ -163,7 +163,7 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
   4. Body (`<Read>`): 19 / 16px, `--text-body`, brighter than the lede. Lines of at most `--read-measure`.
   5. Bold emphasis (`**bold**`): Extrabold 800, `--text-strong`. 1–3 per section, on the numbers or words that carry the message.
   6. `<Pull>`: one punchline after the paragraphs of a `<Read>`. 32 / 26px, Extrabold, `--text-strong`.
-  7. `<Credit>`: the source, 24px below `<Pull>`. 12px, `--text-dim`.
+  7. `<Credit>`: the source, 24px below `<Pull>`. 12px, `--text-dim`. Links to the source and its licence in the same colour, underlined.
   8. Caption: 12px, `Fig. 0X Title.` in `--text-strong`, the rest in `--text-dim` (split automatically after the title). Lines of at most `--caption-measure`.
 - `( READ )` is a button, not a link: it opens the `<Read>` text below the result and becomes `( CLOSE )` (`--read-duration`, instant with reduced motion). The figure does not move while text and figure are side by side. No `<Read>`, no label.
 - Figure size/position in Figma is approximate. Implemented as: the whole area right of the 486px text column, to the page inset, and from the top of the section number down to the caption. No fixed ratio: the figure grows with the window height. Only when stacked (below 1024px) it is 16:9 (`--figure-ratio`).

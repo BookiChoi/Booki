@@ -16,4 +16,9 @@ const text = (await Astro.slots.render('default')).replace(/<\/?p>/g, '');
     line-height: var(--leading-caption);
     transition: color var(--surface-fade);
   }
+
+  /* Links to the sources: the colour of the line, underlined. */
+  span :global(a) {
+    text-decoration: underline;
+  }
 </style>

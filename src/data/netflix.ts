@@ -70,7 +70,7 @@ export const passed = { at1_5: 0, at2_0: 0, at3_0: 0, of: 7 }; // genre_results.
 // Sci-Fi & Fantasy: closest genre. genre_results.csv row :5.
 export const scifi = {
   marginAll: 0.48522316158970646, // margin_c1, all labelled titles (fails: < 2)
-  marginWithoutTop10: -0.5357811419115279, // margin_c2, top 10 titles removed
+  marginWithoutTop10: -0.5357811419115279, // margin_c2, top 10 titles of each half-year removed
   meanAlignedShift: 1.85, // mean_aligned_shift_pp
   meanAlignedRange: [0.33, 3.46] as const, // mean_aligned_ci_lo/hi ("likely range" in copy)
   jumpH2_2025: 4.857660520921485, // chart2, H1 25→H2 25
@@ -96,4 +96,4 @@ export const data = {
 };
 
 // Recommendation (workflow/09:10, :38). Scorecard recorded 2026-11-12.
-export const scorecard = { baseline: 'H1 2026', bandPoints: 2, recorded: '2026-11-12', status: 'PENDING' };
+export const scorecard = { baseline: 'H1 2026', baselineStatus: 'PROVISIONAL', bandPoints: 2, recorded: '2026-11-12', status: 'PENDING' };

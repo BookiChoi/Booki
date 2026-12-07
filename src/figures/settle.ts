@@ -18,7 +18,7 @@ const NAMES = genres.map((genre) => genre.toUpperCase());
 const SHARES = genres.map((genre) => shareByHalf[genre]);
 const BAND = scorecard.bandPoints;
 const KEYS = ['BASELINE', 'BAND', 'STATUS'];
-const VALUES = [scorecard.baseline, `±${BAND} PTS`, scorecard.status];
+const VALUES = [`${scorecard.baseline} · ${scorecard.baselineStatus}`, `±${BAND} PTS`, scorecard.status];
 const NEXT = 'H2 2026'; // the half-year after the baseline: the one to be scored
 
 // One scale for all rows, %.
@@ -42,7 +42,7 @@ const MARKER = 4; // px, radius
 
 export default defineFigure({
   ariaLabel:
-    'Seven rows, one per genre, on a scale from 0% to 35% of viewing. Each marker settles at the share of its genre in the first half of 2026, inside a band of 2 points on each side: Crime & Thriller 31.72%, Comedy & Romance 20.07%, Animation 13.32%, Sci-Fi & Fantasy 9.51%, Action & Adventure 8.39%, Documentary & Reality 5.97%, Kids & Family 5.38%. The second half of 2026 is an empty slot in every row: pending.',
+    'Seven rows, one per genre, on a scale from 0% to 35% of viewing. Each marker settles at the share of its genre in the first half of 2026, inside a band of 2 points on each side: Crime & Thriller 31.72%, Comedy & Romance 20.07%, Animation 13.32%, Sci-Fi & Fantasy 9.51%, Action & Adventure 8.39%, Documentary & Reality 5.97%, Kids & Family 5.38%. This starting point is provisional. The second half of 2026 is an empty slot in every row: pending.',
   // The readout, the rows and the bands fade in. After that it runs in rounds, without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 

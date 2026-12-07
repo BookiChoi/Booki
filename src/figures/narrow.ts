@@ -13,15 +13,15 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
 
 const PER_DOT = 10;
 // Arithmetic on the verified numbers: 30,259 listings -> 3,026 dots; 28.9% of them have no
-// estimate (875); 54.7% of the rest show $0 (1,177); 974 are left.
+// estimate (875); 54.7% of the rest show $0 (1,177); 974 are left, 32.2% as in the data.
 const DOTS = Math.round(listings / PER_DOT);
 const NO_ESTIMATE = Math.round((DOTS * limits.noEstimatePct) / 100);
 const ZERO = Math.round(((DOTS - NO_ESTIMATE) * limits.zeroOfRestPct) / 100);
 const ACTIVE = DOTS - NO_ESTIMATE - ZERO;
-const RANGE = `${limits.describedPct[0]}–${limits.describedPct[1]}%`;
+const DESCRIBED = `${Math.round(limits.describedPct)}%`;
 const KEYS = ['LISTINGS', 'DESCRIBED'];
-const VALUES = [listings.toLocaleString('en-US'), RANGE];
-const FRAME = `MOST ACTIVE ${RANGE}`;
+const VALUES = [listings.toLocaleString('en-US'), DESCRIBED];
+const FRAME = `WITH REVENUE ${DESCRIBED}`;
 const LEGEND = `1 DOT = ${PER_DOT} LISTINGS`;
 const STEPS = ['NO ESTIMATE', '$0'];
 
@@ -34,7 +34,7 @@ const DIM = 0.34;
 
 export default defineFigure({
   ariaLabel:
-    'A field of 3,026 dots, one for every ten of the 30,259 listings. 28.9% of the listings have no revenue estimate. Of the rest, 54.7% show $0. A frame closes around the dots that are left: the most active 30–45% of listings, the part the revenue figures describe.',
+    'A field of 3,026 dots, one for every ten of the 30,259 listings. 28.9% of the listings have no revenue estimate. Of the rest, 54.7% show $0. A frame closes around the dots that are left: about 32% of listings, the ones with any estimated revenue. The revenue figures come from these.',
   // The figure fades in, narrowed. The beam runs without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 

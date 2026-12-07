@@ -6,7 +6,7 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
 /*
  * Fig. 01 of Netflix. Main verb: overlay. Seven rows, one per genre, each with its six moves from
  * one half-year to the next as bars: up for a rise, down for a fall. A template of six dashed
- * boxes, what the rule needs (2 points or more, up then down, every time), goes down the rows.
+ * boxes, what the rule needs (2 points or more, up then down or the reverse, every time), goes down the rows.
  * A bar that reaches into its box fits and takes the accent, and the row gets its result. No row
  * fits six times. That is one round, and every round is the same: after a short hold the
  * template goes back to the first row, the bars turn grey again and the results go.
@@ -38,7 +38,7 @@ const ROWS = genres.map((genre) => {
 });
 const KEYS = ['RULE', 'NEEDS', 'GENRES PASSED'];
 const VALUES = [
-  `≥${threshold} PTS, UP THEN DOWN, EVERY TIME`,
+  `≥${threshold} PTS, UP THEN DOWN OR REVERSE, EVERY TIME`,
   `${STEPS}/${STEPS}`,
   `${passed.at2_0} / ${passed.of}`,
 ];
@@ -60,7 +60,7 @@ const GHOST = 0.2; // with reduced motion: the templates of the other rows
 
 export default defineFigure({
   ariaLabel:
-    'Seven rows, one per genre, each with six bars: how far its share of viewing moved from one half-year to the next, up or down. The rule needs 2 points or more, up then down, every time: six fits out of six. Crime & Thriller fits 2 of 6, Comedy & Romance 1 of 6, Sci-Fi & Fantasy 2 of 6, and Animation, Action & Adventure, Documentary & Reality and Kids & Family 0 of 6. Genres passed: 0 of 7.',
+    'Seven rows, one per genre, each with six bars: how far its share of the viewing hours with a known genre moved from one half-year to the next, up or down. The rule needs 2 points or more, up then down or the reverse, every time: six fits out of six. Each genre is held against the direction that suits it better. Crime & Thriller fits 2 of 6, Comedy & Romance 1 of 6, Sci-Fi & Fantasy 2 of 6, and Animation, Action & Adventure, Documentary & Reality and Kids & Family 0 of 6. Genres passed: 0 of 7.',
   // The figure fades in at the start of its round. Every round is the same.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 

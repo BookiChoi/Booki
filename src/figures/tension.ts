@@ -4,8 +4,8 @@ import { defineFigure } from '../lib/canvas/figure';
 import { drawGridLine } from '../lib/canvas/grid';
 
 /*
- * Fig. 04 of Yellow Cap. Main verb: tension. Four strings on a zero line, the usual top-five
- * share of each fleet, are pulled taut along their track to how much more (right) or less (left)
+ * Fig. 04 of Yellow Cap. Main verb: tension. Four strings on a zero line, the share of each
+ * fleet's pickups in its five busiest zones, are pulled taut along their track to how much more (right) or less (left)
  * airport rides bunch up. Uber / Lyft pull right, yellow cabs left. They stay taut; one at a
  * time they are plucked and ring for a moment. The pointer plucks them too, like the strings of
  * a guitar: a string follows it for a few px, and swings back to its place when let go. The
@@ -22,7 +22,8 @@ const ROWS = AIRPORT_TOP_FIVE.map(({ fleet, airport, difference }) => ({
 const GROUPS = [FLEET_NAMES[APPS], FLEET_NAMES[YELLOW_CAB]];
 const GROUP_SIZE = ROWS.length / GROUPS.length;
 const STRONGEST = Math.max(...ROWS.map(({ difference }) => difference));
-const usual = (fleet: number) => AIRPORT_TOP_FIVE.find((row) => row.fleet === fleet)!.usual;
+const topPickups = (fleet: number) => AIRPORT_TOP_FIVE.find((row) => row.fleet === fleet)!.topPickups;
+const BASELINE = 'TOP 5 PICKUPS';
 
 /** "+8.55", "−1.06", "0.00" */
 function signed(value: number, digits = 2) {
@@ -31,7 +32,7 @@ function signed(value: number, digits = 2) {
 }
 
 const READOUT = [
-  ['USUAL TOP 5', `CAB ${usual(YELLOW_CAB)}% · UBER / LYFT ${usual(APPS)}%`],
+  [BASELINE, `CAB ${topPickups(YELLOW_CAB)}% · UBER / LYFT ${topPickups(APPS)}%`],
   ['STRONGEST PULL', signed(STRONGEST)],
 ];
 
@@ -42,7 +43,7 @@ const TICK_EVERY = 0.5; // on the tracks
 const NUMBER_EVERY = 2; // taller ticks, and the numbers under the axis
 const NUMBERS: number[] = [];
 for (let point = LOW; point <= HIGH; point += NUMBER_EVERY) NUMBERS.push(point);
-const UNIT_LABEL = 'POINTS VS. USUAL TOP 5';
+const UNIT_LABEL = `POINTS VS. ${BASELINE}`;
 
 // Rows, as shares of the height between the readout and the axis.
 const ROW_GAP = 0.2; // within a group
@@ -99,7 +100,7 @@ function readTokens() {
 export default defineFigure({
   // The same numbers as AIRPORT_TOP_FIVE, in words.
   ariaLabel:
-    'Four strings pulled from a zero line, the usual top-five destination share of each fleet: 19.64% for yellow cabs, 7.17% for Uber and Lyft. Rides from the airports bunch up more than usual for Uber and Lyft: LaGuardia +8.55 points, JFK +4.54. For yellow cabs they bunch up less: LaGuardia −1.06 points, JFK −3.42.',
+    'Four strings pulled from a zero line, the share of all pickups in the five busiest pickup zones of each fleet: 19.64% for yellow cabs, 7.17% for Uber and Lyft. Each string is the share of airport rides that go to the top five destinations, compared with that line. For Uber and Lyft it is higher: LaGuardia +8.55 points, JFK +4.54. For yellow cabs it is lower: LaGuardia −1.06 points, JFK −3.42.',
   // The readout, the tracks and the axis fade in. After that it runs in rounds, without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
   pointer: true,
@@ -151,8 +152,8 @@ export default defineFigure({
       }
       rowY.push(Math.round(at) + 0.5);
     }
-    // "USUAL" sits above the name of the first group; the zero line starts below it.
-    const usualY = Math.max(groupY[0] - cap - space4, top + cap);
+    // The name of the zero line sits above the name of the first group; the zero line starts below it.
+    const baselineY = Math.max(groupY[0] - cap - space4, top + cap);
 
     // Ticks of a track: [x, half height], taller at the numbers.
     const ticks: number[] = [];
@@ -169,7 +170,7 @@ export default defineFigure({
       right: x(HIGH),
       unit,
       zeroX,
-      usualY,
+      baselineY,
       axisY,
       rowY,
       groupY,
@@ -188,7 +189,7 @@ export default defineFigure({
   },
 
   draw(ctx, state, { progress, idle, still, colors, step, pointer }) {
-    const { width, cap, left, right, unit, zeroX, usualY, axisY, rowY, ticks, sag, values } = state;
+    const { width, cap, left, right, unit, zeroX, baselineY, axisY, rowY, ticks, sag, values } = state;
     const { textSize, tracking, space1, space2 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: all taut
@@ -204,9 +205,9 @@ export default defineFigure({
       drawGridLine(ctx, state.numberX[i], width, axisY, space1);
     }
     ctx.fillStyle = colors.dim;
-    ctx.fillRect(zeroX - 0.5, usualY + space2, 1, axisY - usualY - space2);
+    ctx.fillRect(zeroX - 0.5, baselineY + space2, 1, axisY - baselineY - space2);
     ctx.textAlign = 'center';
-    ctx.fillText('USUAL', zeroX + tracking / 2, usualY); // tracking follows the last letter too
+    ctx.fillText(BASELINE, zeroX + tracking / 2, baselineY); // tracking follows the last letter too
 
     // Axis: a mark and a number every two points, the unit below them.
     ctx.fillStyle = colors.ink;

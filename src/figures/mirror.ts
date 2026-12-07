@@ -5,8 +5,8 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
 
 /*
  * Fig. 03 of Airbnb. Main verb: mirror. A spine in the middle, four rows: the four biggest groups.
- * In each row the average estimated revenue of other hosts runs to the left and that of superhosts
- * to the right, on the same dollar scale. How many times more stands at the end of the superhost
+ * In each row the average estimated revenue per listing of other hosts runs to the left and that of
+ * superhosts to the right, on the same dollar scale. How many times as much stands at the end of the superhost
  * bar. A difference, not a cause. The rows stay; a highlight goes from row to row.
  */
 
@@ -22,8 +22,8 @@ const ROWS = superhost.map(({ borough, room, superhostMean, regularMean, ratio }
 const RATIOS = superhost.map(({ ratio }) => ratio);
 const SIDES = ['OTHER HOSTS', 'SUPERHOSTS'];
 const NOTE = 'DIFFERENCE, NOT CAUSE';
-const KEYS = ['GAP'];
-const VALUES = [`${Math.min(...RATIOS).toFixed(1)}× – ${Math.max(...RATIOS).toFixed(1)}×`];
+const KEYS = ['GAP', 'REVENUE'];
+const VALUES = [`${Math.min(...RATIOS).toFixed(1)}× – ${Math.max(...RATIOS).toFixed(1)}×`, 'AVERAGE PER LISTING'];
 
 // One dollar scale for both sides.
 const HIGH = 50000;
@@ -42,14 +42,14 @@ const AWAY = 0.55; // a row without the highlight
 
 export default defineFigure({
   ariaLabel:
-    'Four rows, the four biggest groups, mirrored on a spine: average estimated yearly revenue of other hosts to the left and of superhosts to the right, on one scale from $0 to $50K. Brooklyn private rooms: $5.3K and $32.0K, 6.0 times. Brooklyn whole homes: $11.1K and $40.3K, 3.6 times. Manhattan whole homes: $14.7K and $48.8K, 3.3 times. Manhattan private rooms: $10.5K and $29.0K, 2.8 times. A difference, not a cause.',
+    'Four rows, the four biggest groups, mirrored on a spine: average estimated yearly revenue per listing, of other hosts to the left and of superhosts to the right, on one scale from $0 to $50K. Brooklyn private rooms: $5.3K and $32.0K, 6.0 times. Brooklyn whole homes: $11.1K and $40.3K, 3.6 times. Manhattan whole homes: $14.7K and $48.8K, 3.3 times. Manhattan private rooms: $10.5K and $29.0K, 2.8 times. A difference, not a cause.',
   // The readout, the spine and the axis fade in. After that it runs in rounds, without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 
   setup({ width, height }) {
     const tokens = readLabelTokens();
     const { textSize, cap, space1, space2, space3, space5, widthOf } = tokens;
-    // Right of the longest superhost bar: its value and how many times more.
+    // Right of the longest superhost bar: its value and how many times as much.
     const room = Math.max(...ROWS.map(({ values, ratio }) => widthOf(values[1]) + space3 + widthOf(ratio))) + space2 * 2;
     const spine = Math.round(width / 2);
     const unit = (width / 2 - room) / HIGH; // px per dollar
@@ -160,7 +160,7 @@ export default defineFigure({
       ctx.globalAlpha = shown * level;
       ctx.fillRect(spine + 1, y, rightWidth, barHeight);
 
-      // The averages at the ends of the bars, and how many times more.
+      // The averages at the ends of the bars, and how many times as much.
       const textY = y + barHeight / 2 + cap / 2;
       ctx.globalAlpha = shown * labelled;
       ctx.fillStyle = colors.dim;

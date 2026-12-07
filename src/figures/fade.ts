@@ -4,7 +4,7 @@ import { defineFigure } from '../lib/canvas/figure';
 import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '../lib/canvas/label';
 
 /*
- * Fig. 07 of Online Retail. Main verb: fade. All rows of the data as a field of dots, one for
+ * Fig. 07 of Online Retail. Main verb: fade. All rows left after cleaning as a field of dots, one for
  * every 200 rows. A quarter of them, the rows without a customer ID, fade to ghosts: the customer
  * numbers do not see them. Then the exact duplicates that were kept flicker once and stay lit.
  */
@@ -15,7 +15,7 @@ const PER_DOT = 200;
 const DOTS = Math.round(rows.clean / PER_DOT);
 const NO_ID = Math.round((DOTS * rows.noCustomerIdPct) / 100);
 const DUPLICATES = Math.round(rows.duplicatesKept / PER_DOT);
-const KEYS = ['ROWS', 'NO ID', 'STATISTICAL TESTS'];
+const KEYS = ['ROWS AFTER CLEANING', 'NO ID', 'STATISTICAL TESTS'];
 const VALUES = [rows.clean.toLocaleString('en-US'), `${rows.noCustomerIdPct.toFixed(1)}%`, '0'];
 const STEPS = [
   `NO CUSTOMER ID  ${rows.noCustomerId.toLocaleString('en-US')}`,
@@ -38,7 +38,7 @@ const LIT = 0.8;
 
 export default defineFigure({
   ariaLabel:
-    'A field of 2,645 dots, one for every 200 of the 528,997 rows. A quarter of the rows, 132,017 or 25.0%, have no customer ID and fade out. 5,268 exact duplicate rows were kept and stay in. No statistical tests were run.',
+    'A field of 2,645 dots, one for every 200 of the 528,997 rows left after cleaning. A quarter of the rows, 132,017 or 25.0%, have no customer ID and fade out. 5,268 exact duplicate rows were kept and stay in. No statistical tests were run.',
   // The readout and the field fade in. After that it runs in rounds, without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 

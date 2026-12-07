@@ -23,11 +23,12 @@ const BELOW = ' · BELOW THE LINE';
 const CUT_LABEL = `TESTED AT ${CUT}% OR MORE`;
 const QUESTION = 'FIRST HALF → SECOND HALF';
 const TYPED = Array.from({ length: QUESTION.length + 1 }, (_, n) => QUESTION.slice(0, n));
-const KEYS = ['GENRES TESTED', 'HALF-YEARS', 'RULE'];
+const KEYS = ['GENRES TESTED', 'HALF-YEARS', 'RULE', 'SHARE OF'];
 const VALUES = [
   String(BARS.filter(({ tested }) => tested).length).padStart(2, '0'),
   String(halves.length).padStart(2, '0'),
   'SAME SWING EVERY YEAR',
+  'HOURS WITH A KNOWN GENRE',
 ];
 
 // One scale for all bars, %.
@@ -64,7 +65,7 @@ const ROUND = BACK_AT + BACK;
 
 export default defineFigure({
   ariaLabel:
-    'Eight bars, the average share of viewing of each genre, sorted by size: Crime & Thriller 30.94%, Comedy & Romance 20.65%, Animation 13.54%, Sci-Fi & Fantasy 9.56%, Action & Adventure 8.45%, Documentary & Reality 6.21%, Kids & Family 5.78%, Drama 4.88%. A line at 5%: the seven genres with 5% or more are tested, Drama is below the line. For each tested genre the question is the same: first half to second half? Genres tested: 7. Half-years: 7. Rule: the same swing every year.',
+    'Eight bars, the average share of each genre in the viewing hours with a known genre, sorted by size: Crime & Thriller 30.94%, Comedy & Romance 20.65%, Animation 13.54%, Sci-Fi & Fantasy 9.56%, Action & Adventure 8.45%, Documentary & Reality 6.21%, Kids & Family 5.78%, Drama 4.88%. A line at 5%: the seven genres with 5% or more are tested, Drama is below the line. For each tested genre the question is the same: first half to second half? Genres tested: 7. Half-years: 7. Rule: the same swing every year.',
   // The figure fades in at the start of its round. Every round is the same.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 

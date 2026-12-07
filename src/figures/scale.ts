@@ -37,7 +37,8 @@ const CAB = 0;
 const PERIODS = [ROWS[CAB].before, ROWS[CAB].after].map(({ year }) => `JAN–SEP ${year}`);
 const TOLL_NOTE = 'TOLL STARTS JAN 2025';
 const SCALE_NOTE = 'EACH ROW ON ITS OWN SCALE';
-const KEYS = ['PERIOD', 'CAB ZONE TRIPS', 'CAB SHARE'];
+const KEYS = ['PERIOD', 'CAB ZONE TRIPS', 'CAB SHARE', 'TOLL ZONE'];
+const TOLL_ZONE = 'MANHATTAN BELOW 60TH STREET';
 const withCommas = (count: number) => String(count).replace(/\B(?=(\d{3})+$)/g, ',');
 
 const ROW_SPLIT = 0.6; // share of the height for the yellow cab row
@@ -76,7 +77,7 @@ function readTokens() {
 export default defineFigure({
   // The same numbers as TOLL_ZONE_RIDES, in words.
   ariaLabel:
-    'Two bars, one per fleet, each on its own scale: all rides of January to September, in 2024 and stretched to 2026. The solid part is rides in the toll zone, the hatched part rides elsewhere. Yellow cabs: zone trips went from 21,879,062 to 23,901,494, up 9.2%; rides elsewhere grew 20.7%; the share of the zone fell from 73.65% to 71.66%. Uber and Lyft: zone trips fell 7.3%, and the share fell from 34.74% to 30.48%. The toll started in January 2025.',
+    'Two bars, one per fleet, each on its own scale: all rides of January to September, in 2024 and stretched to 2026. The solid part is rides in the toll zone, Manhattan below 60th Street, the hatched part rides elsewhere. Yellow cabs: zone trips went from 21,879,062 to 23,901,494, up 9.2%; rides elsewhere grew 20.7%; the share of the zone fell from 73.65% to 71.66%. Uber and Lyft: zone trips fell 7.3%, and the share fell from 34.74% to 30.48%. The toll started in January 2025. This compares before and after; it does not show a cause.',
   // The readout and the bars of 2024 fade in. After that it runs in rounds, without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 
@@ -100,7 +101,7 @@ export default defineFigure({
     const footer = oneLine ? textSize : textSize * 2 + space2;
 
     // Top to bottom: readout, the two rows, the footer.
-    const top = textSize * 3 + space2 * 2 + space5;
+    const top = textSize * KEYS.length + space2 * (KEYS.length - 1) + space5;
     const bottom = height - footer - space5;
     const head = cap + space3 + textSize + space2 + space1 + space2; // name, bracket and its label
     const foot = space1 + space2 + space1 + cap; // tick and the shares
@@ -297,7 +298,13 @@ export default defineFigure({
       ctx.fillText(KEYS[line], 0, y);
       ctx.fillStyle = colors.ink;
       ctx.fillText(
-        line === 0 ? PERIODS[period] : line === 1 ? readout.tripsText : readout.shareText,
+        line === 0
+          ? PERIODS[period]
+          : line === 1
+            ? readout.tripsText
+            : line === 2
+              ? readout.shareText
+              : TOLL_ZONE,
         state.keyWidth,
         y,
       );
