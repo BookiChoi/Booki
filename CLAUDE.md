@@ -156,12 +156,12 @@ A figure file (`src/figures/<name>.ts`) only defines:
 - `draw(ctx, state, { progress, elapsed, idle, colors })`: one frame, from its arguments only (no memory of earlier frames),
 - `ariaLabel`: what the figure shows.
 
-It is the default export, wrapped in `defineFigure`. HUD readouts are not in the runtime yet; add them with the first figure that needs one.
+It is the default export, wrapped in `defineFigure`. The runtime loads the label font before a figure starts, so `draw` can use text right away.
 
 Visual vocabulary (from `docs/design/animation-reference.md`): small dots (2–4px), 1px lines, dashed lines for pending, small uppercase labels. Monochrome ink + **one accent per figure**, used for meaning only (default: the project accent). Glow only on accent elements, sparingly.
 
 Accessibility and performance:
-- Every canvas has `role="img"` and an `aria-label`. HUD readouts and captions are DOM text.
+- Every canvas has `role="img"` and an `aria-label`. Captions are DOM text. HUD readouts and labels may be drawn on the canvas; their final values go in `ariaLabel`.
 - Keep draw time under ~1 ms per frame on a mid-range laptop. No allocations in the hot loop.
 
 **Workflow for a new figure or page:** (1) one sentence on what it shows, (2) the phases, (3) the code. Wait for my OK after step 2 if the idea is new.

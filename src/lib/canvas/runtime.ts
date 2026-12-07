@@ -148,8 +148,19 @@ function start() {
   observeVisibility();
 }
 
+// Canvas text does not update when its font arrives, so figures wait for it.
+// If the font fails to load, they start with the fallback font.
+let fonts: Promise<unknown> | undefined;
+
+async function loadFonts() {
+  const family = getComputedStyle(document.documentElement).getPropertyValue('--font-label');
+  await document.fonts.load(`1em ${family}`).catch(() => {});
+  await document.fonts.ready;
+}
+
 /** Runs a figure on a canvas whose size comes from CSS. */
-export function mountFigure(canvas: HTMLCanvasElement, figure: Figure) {
+export async function mountFigure(canvas: HTMLCanvasElement, figure: Figure) {
+  await (fonts ??= loadFonts());
   if (!reducedMotion) start();
   const total = PHASES.reduce((sum, phase) => sum + figure.durations[phase], 0);
   players.set(canvas, {

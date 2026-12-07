@@ -117,6 +117,7 @@
   --tracking-display-caps: -0.08em;  /* 21.04/263, two-line uppercase title */
   --tracking-hero: -0.04em;          /* 9.55/238.78, "Booki" */
   --tracking-label: 0.02em;          /* 0.24/12 */
+  --tracking-figure: 0.1em;          /* labels drawn inside figures; animation-reference.md section 10, "wide" */
 
   --leading-display-tight: 0.79;     /* 208/263 */
   --leading-about: 1.07;             /* 107/100 */

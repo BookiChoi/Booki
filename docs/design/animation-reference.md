@@ -115,3 +115,50 @@ Recipe for a "drawn" chart: axes draw on, then the HUD counts up while bars/poin
 ## 8. Open questions
 
 - Dark palette and accent colour(s) for the detail page need to come from the Figma file.
+
+## 9. Reference C: "The loop" node diagram (added 2026-12-07)
+
+Source: third screen recording (22 s, 2026-12-06). Read from ffmpeg stills only, not watched as video. Stills: `docs/design/animation-reference-stills/c*.png` (`c_seq_*` are 4 fps strips).
+
+**What it shows.** Five labelled nodes (SYSTEMS, CYBERNETICS, METACOGNITION, ANTIDISCIPLINARY, EMERGENCE) start as a tangled polyline and are moved, one per step, onto an ellipse until they form a loop that is left open at one point.
+
+**Sequence (approx., one cycle ≈ 11–12 s)**
+1. Reset: whole figure fades out (~0.4 s), blank ~0.5 s, tangled state fades in all at once (no draw-on), hold ~0.7 s.
+2. `MOVE 01/05` … `05/05`, ~1.8–2.5 s each. In each move: the active label turns full white (others stay grey); a small node-specific gadget plays at the node (two chain-link glyphs sliding, a small dot orbiting, two stacked dashed ellipses, a fan of 6–8 thin curves that bundle and collapse into one edge, a tick/cross at the joint); the node glides (ease-in-out, no overshoot) to its ellipse position while its edge morphs from straight to curved.
+3. `RING OPEN`: last edge closes the ellipse except one dashed segment labelled OPEN. A bracket draws on beside one arc with a label (THE HUMAN ARC). Hold ~3 s, then reset.
+
+**Visual vocabulary**
+- Near-black bg (~#0B0B0B), faint dashed vertical column guides, one thin horizontal rule under the header.
+- 1px light-grey lines (~70% ink); dashed line = unresolved/open. Nodes are tiny white dots (3–4 px).
+- Labels: small uppercase, wide letter-spacing, each with a tiny line icon. Inactive grey, active white. No colour accent at all; emphasis is brightness only.
+- HUD top-left of the figure: dim key + bright value (`MOVE 03 / 05`, then `RING OPEN`).
+- Few elements (5 nodes, ~6 edges). Calm, one thing moves at a time. Density comes from small secondary details, not particle counts.
+
+**How it differs from our current demo (scatter dots → baseline)**
+- Narrative in numbered steps vs one continuous gather.
+- Labelled nodes + HUD vs anonymous dots.
+- Only one element moves at a time; the rest hold still.
+- Line shape changes (straight → curve, solid → dashed) carry the meaning.
+- Ends on an annotated final state (bracket + label), not a single highlighted dot.
+
+## 10. Figure style: the "annotated diagram" genre (all figures)
+
+Reference C is not a template to copy. It defines the genre every figure should belong to, whatever it shows. Traits:
+
+**Look**
+- Sparse. Few elements, a lot of empty space. Richness comes from small details, not counts.
+- Thin 1px lines, tiny dots (2–4 px), small uppercase labels with wide letter-spacing, optional tiny line icons.
+- Monochrome. Emphasis is brightness (muted → full ink), not colour. Accent at most once, for the one thing that matters.
+- An annotation layer like a technical drawing: faint guides, tick marks, brackets, short labels, a small HUD readout (dim key + bright value).
+- Line style carries meaning: dashed = open/pending/uncertain, solid = settled.
+
+**Motion**
+- Calm and deliberate. Usually one thing moves while the rest holds still.
+- Ease-in-out, no bounce, no overshoot. Movement, then a clear hold.
+- Lines are actors: they draw on, bend (straight ↔ curve), switch solid ↔ dashed.
+- Brief secondary flourishes (~0.3–0.5 s) at the moving element: a dot orbits once, a few thin curves fan out and collapse, a tick crosses. They appear, then go away.
+- Text and numbers change state (a label brightens, a readout updates) instead of flying around.
+- Idle is near-still: one slow small thing, or nothing.
+
+**Avoid**
+- Swarms, particles everywhere, constant jitter, glow on everything, several colours, playful bounce.
