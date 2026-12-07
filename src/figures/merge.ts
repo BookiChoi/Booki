@@ -6,7 +6,8 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
 /*
  * Fig. 03 of Netflix. Main verb: merge. Seven report columns on the left, one per half-year, as
  * high as its number of rows. Dots leave them and merge into seven hubs on the right, one per
- * genre, as large as its average share of viewing. A few end in a grey bin: not labelled.
+ * genre, as large as its average share of viewing. A bracket beside the hubs gives how much of the
+ * viewing hours the labelled titles cover.
  */
 
 const COUNT = genres.length;
@@ -22,11 +23,10 @@ const ROW_TOTAL = ROWS.reduce((sum, rows) => sum + rows, 0);
 const ROW_LABELS = ROWS.map((rows) => `${(rows / 1000).toFixed(1)}K`);
 const HALF_LABELS = halves.map((half) => half.split(' '));
 const KEYS = ['ROWS', 'MATCHED'];
-const VALUES = [data.rows.toLocaleString('en-US'), `${Math.round(data.matchedPct)}%`];
-const BIN = 'NOT LABELLED';
-// The share of the dots that ends in the bin is for the eye only: the data has no row count for
-// it. TODO: use the number of rows without a genre if it is exported.
-const BIN_SHARE = 1 / 12;
+const MATCHED = `${Math.round(data.matchedPct)}%`;
+const VALUES = [data.rows.toLocaleString('en-US'), ''];
+const COVER_KEY = 'LABELLED';
+const COVER = `${data.labelledHoursPct[0]}–${data.labelledHoursPct[1]}% OF HOURS, PER HALF-YEAR`;
 
 const DOTS = 300;
 const PERIOD = 5.2; // s, from one start of a dot to its next
@@ -36,7 +36,7 @@ const DOT = 2.5; // px
 
 export default defineFigure({
   ariaLabel:
-    'Seven report columns, one per half-year from the first half of 2023 to the first half of 2026, with 15,563 to 18,214 rows each: 115,956 rows in all. Dots flow from the columns into seven genre groups, sized by average share of viewing: Crime & Thriller 30.94%, Comedy & Romance 20.65%, Animation 13.54%, Sci-Fi & Fantasy 9.56%, Action & Adventure 8.45%, Documentary & Reality 6.21%, Kids & Family 5.78%. A few dots end in a grey bin: not labelled. 94% of the titles found a match.',
+    'Seven report columns, one per half-year from the first half of 2023 to the first half of 2026, with 15,563 to 18,214 rows each: 115,956 rows in all. Dots flow from the columns into seven genre groups, sized by average share of viewing: Crime & Thriller 30.94%, Comedy & Romance 20.65%, Animation 13.54%, Sci-Fi & Fantasy 9.56%, Action & Adventure 8.45%, Documentary & Reality 6.21%, Kids & Family 5.78%. The labelled titles cover 80.4 to 85.6% of the viewing hours in each half-year. 94% of the titles found a match.',
   // The readout, the columns and the hubs fade in. After that the dots flow without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 
@@ -53,9 +53,10 @@ export default defineFigure({
     const columnX = ROWS.map((_, i) => Math.round((i + 0.5) * pitch));
     const columnHeight = ROWS.map((rows) => (rows / MOST_ROWS) * tallest);
 
-    // Right: the hubs, largest at the top, their names beside them, the bin below them.
-    const nameWidth = Math.max(...NAMES.map(widthOf), widthOf(BIN));
-    const binHeight = textSize + space2;
+    // Right: the hubs, largest at the top, their names beside them, a bracket at the right edge.
+    // Below them, two lines: how much of the hours the labelled titles cover.
+    const nameWidth = Math.max(...NAMES.map(widthOf)) + space3;
+    const binHeight = textSize * 2 + space1 + space3;
     const rootTotal = ROOTS.reduce((sum, root) => sum + root, 0);
     const room = height - top;
     const scale = Math.min(
@@ -64,17 +65,16 @@ export default defineFigure({
     );
     const gap = (room - binHeight - 2 * rootTotal * scale) / COUNT;
     const radius = ROOTS.map((root) => root * scale);
-    const hubX = Math.round(width - nameWidth - space3 - radius[0]);
+    const hubX = Math.round(width - nameWidth - space3 - space3 - radius[0]);
     const hubY: number[] = [];
     let at = top;
     for (let i = 0; i < COUNT; i++) {
       hubY.push(at + radius[i]);
       at += radius[i] * 2 + gap;
     }
-    const binWidth = radius[COUNT - 1] * 2;
-    const binY = at;
+    const coverY = at - gap + space3; // top of the two lines
 
-    // Each dot has its column, its height in it, and its hub (or the bin) for good. Columns by
+    // Each dot has its column, its height in it, and its hub for good. Columns by
     // their rows, hubs by their share.
     const count = compact ? DOTS / 2 : DOTS;
     const fromX = new Float32Array(count);
@@ -82,7 +82,7 @@ export default defineFigure({
     const toX = new Float32Array(count);
     const toY = new Float32Array(count);
     const offset = new Float32Array(count);
-    const tone = new Float32Array(count); // brightness; 0 for the bin
+    const tone = new Float32Array(count); // brightness
     const order = Array.from({ length: count }, (_, i) => i);
     for (let i = count - 1; i > 0; i--) {
       const other = Math.floor(random() * (i + 1));
@@ -96,21 +96,14 @@ export default defineFigure({
       fromY[i] = base - random() * columnHeight[column];
 
       // Evenly over the hubs, so that each gets its share of the dots exactly.
-      const place = (order[i] + 0.5) / count;
-      if (place < BIN_SHARE) {
-        toX[i] = hubX + (random() - 0.5) * binWidth * 0.6;
-        toY[i] = binY + binHeight / 2;
-        tone[i] = 0;
-      } else {
-        let hub = 0;
-        let share = ((place - BIN_SHARE) / (1 - BIN_SHARE)) * MEAN_TOTAL;
-        while (hub < COUNT - 1 && share > MEANS[hub]) share -= MEANS[hub++];
-        const angle = random() * Math.PI * 2;
-        const reach = Math.sqrt(random()) * radius[hub] * 0.6;
-        toX[i] = hubX + Math.cos(angle) * reach;
-        toY[i] = hubY[hub] + Math.sin(angle) * reach;
-        tone[i] = 0.55 + random() * 0.45;
-      }
+      let hub = 0;
+      let share = ((order[i] + 0.5) / count) * MEAN_TOTAL;
+      while (hub < COUNT - 1 && share > MEANS[hub]) share -= MEANS[hub++];
+      const angle = random() * Math.PI * 2;
+      const reach = Math.sqrt(random()) * radius[hub] * 0.6;
+      toX[i] = hubX + Math.cos(angle) * reach;
+      toY[i] = hubY[hub] + Math.sin(angle) * reach;
+      tone[i] = 0.55 + random() * 0.45;
       offset[i] = random();
     }
 
@@ -123,9 +116,10 @@ export default defineFigure({
       radius,
       hubX,
       hubY,
-      binWidth,
-      binHeight,
-      binY,
+      coverY,
+      bracketTop: hubY[0] - radius[0],
+      bracketBottom: hubY[COUNT - 1] + radius[COUNT - 1],
+      width,
       nameX: hubX + radius[0] + space3,
       count,
       fromX,
@@ -170,7 +164,7 @@ export default defineFigure({
     ctx.fillRect(0, base, columnX[columnX.length - 1] + columnX[0], 1);
 
     // Dots, each on a curve that leaves its column and arrives at its hub level.
-    ctx.fillStyle = colors.ink;
+    ctx.fillStyle = colors.accent; // in flight: the accent
     for (let i = 0; i < count; i++) {
       const cycle = (time / PERIOD + offset[i]) % 1;
       const way = (cycle * PERIOD) / TRAVEL;
@@ -182,36 +176,45 @@ export default defineFigure({
       const x = u * u * u * fromX[i] + 3 * u * t * middle + t * t * t * toX[i];
       const y = u * u * (u + 3 * t) * fromY[i] + t * t * (3 * u + t) * toY[i];
       const fade = clamp01(way / FADE) * clamp01((1 - way) / FADE);
-      ctx.globalAlpha = shown * fade * (tone[i] || 0.35);
+      ctx.globalAlpha = shown * fade * tone[i];
       ctx.fillRect(x - DOT / 2, y - DOT / 2, DOT, DOT);
     }
 
-    // Hubs: the labelled part, in the accent.
+    // Hubs: one per genre.
     ctx.lineWidth = 1.5;
+    ctx.strokeStyle = colors.ink;
     for (let i = 0; i < radius.length; i++) {
-      ctx.strokeStyle = ctx.fillStyle = colors.accent;
       ctx.beginPath();
       ctx.arc(hubX, hubY[i], radius[i], 0, Math.PI * 2);
-      ctx.globalAlpha = shown * 0.12;
-      ctx.fill();
-      ctx.globalAlpha = shown;
+      ctx.globalAlpha = shown * 0.6;
       ctx.stroke();
+      ctx.globalAlpha = shown;
       ctx.fillStyle = colors.ink;
       ctx.fillText(NAMES[i], nameX, hubY[i] - space1 / 2);
       ctx.fillStyle = colors.dim;
       ctx.fillText(MEAN_LABELS[i], nameX, hubY[i] + space1 / 2 + cap + space1 / 2);
     }
-    // The bin stays grey.
-    ctx.strokeStyle = ctx.fillStyle = colors.dim;
+    // Bracket at the right edge, around all hubs: the labelled titles. Below it, how much of the
+    // viewing hours they cover.
+    const bracketX = Math.floor(state.width) - 0.5;
+    ctx.strokeStyle = colors.dim;
     ctx.lineWidth = 1;
-    ctx.strokeRect(
-      Math.round(hubX - state.binWidth / 2) + 0.5,
-      Math.round(state.binY) + 0.5,
-      Math.round(state.binWidth),
-      Math.round(state.binHeight) - 1,
-    );
-    ctx.fillText(BIN, nameX, state.binY + state.binHeight / 2 + cap / 2);
+    ctx.beginPath();
+    ctx.moveTo(bracketX - space2, state.bracketTop + 0.5);
+    ctx.lineTo(bracketX, state.bracketTop + 0.5);
+    ctx.lineTo(bracketX, state.bracketBottom - 0.5);
+    ctx.lineTo(bracketX - space2, state.bracketBottom - 0.5);
+    ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.fillStyle = colors.dim;
+    ctx.fillText(COVER_KEY, state.width + tracking, state.coverY + cap);
+    ctx.fillStyle = colors.ink;
+    ctx.fillText(COVER, state.width + tracking, state.coverY + cap + space1 + textSize);
+    ctx.textAlign = 'left';
 
     drawReadout(ctx, state, colors, shown, KEYS, VALUES, state.keyWidth);
+    // The match rate, in the accent.
+    ctx.fillStyle = colors.accent;
+    ctx.fillText(MATCHED, state.keyWidth, textSize * 2 + space2);
   },
 });
