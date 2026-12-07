@@ -8,6 +8,8 @@ const projects = defineCollection({
   schema: ({ image }) =>
     z.object({
       title: z.string(),
+      /** Detail hero title, if it differs from `title` or needs a line break ("The Yellow\nCap"). */
+      heroTitle: z.string().optional(),
       /** Position in the list, and the index on the detail hero (1 -> "01"). */
       order: z.number().int().positive(),
       category: z.string(),

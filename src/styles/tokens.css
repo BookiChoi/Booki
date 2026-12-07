@@ -58,6 +58,7 @@
   --cursor-hover-color: #000000;   /* dot while over interactive text */
   --cursor-hover-text: #ff3e21;    /* whole hovered text */
   --cursor-overlap-color: #00c1de; /* part of text under the black dot */
+  --cursor-title-color: var(--color-white); /* dot while touching the detail hero title */
   --cursor-size: 1.5625rem;        /* 25px */
   --cursor-hover-scale: 1;         /* dot keeps its size on hover (Figma shows same size) */
   /* Cursor colour per surface: light pages + project list = --cursor-color,
@@ -102,9 +103,10 @@
   --weight-extrabold: 800;
 
   /* Sizes: Figma px / 1920 -> vw, clamped */
-  --text-display-xl: clamp(6rem, 13.75vw, 16.5rem);  /* 263 -> 264: detail hero title */
+  --text-display-xl: min(13.75vw, 16.5rem);          /* 263 -> 264: detail hero title, no minimum (owner) */
+  --text-hero-index: min(5.2083vw, 6.25rem);         /* 100: detail hero index, no minimum (owner) */
   --text-display-l: clamp(5.5rem, 12.5vw, 15rem);    /* 238.78 -> 240: landing "Booki" */
-  --text-h1: clamp(3rem, 5.2083vw, 6.25rem);         /* 100: about body, hero index */
+  --text-h1: clamp(3rem, 5.2083vw, 6.25rem);         /* 100: about body */
   --text-h2: clamp(2rem, 2.6042vw, 3.125rem);        /* 50: section number + title */
   --text-body: clamp(1.125rem, 1.25vw, 1.5rem);      /* 23 -> 24: section body */
   --text-label: 0.75rem;                             /* 12: nav / category / READ */
@@ -133,6 +135,7 @@
 
   /* ---------- Layout ---------- */
   --page-inset: var(--space-7);  /* 48px both sides (Figma left 50 / right ~33 was rough; symmetric by owner) */
+  --hero-inset: min(2.5vw, var(--page-inset)); /* 48 at 1920: detail hero, shrinks with its text */
   --chrome-inset: var(--space-5);/* 24px both sides: logo triangle + top-right nav label */
   --logo-size: 1.6875rem;        /* 27px triangle */
   --section-text-col: 30.375rem; /* 486px */
@@ -149,6 +152,17 @@
   /* A black dot would disappear, so the dot keeps its colour and the text under it turns black. */
   --cursor-hover-color: var(--cursor-color);
   --cursor-overlap-color: var(--color-black);
+}
+
+/* Project colour: <html data-surface="project" data-project="<slug>"> (detail hero).
+   Dot and text have the same colour, so only the part of the text under the dot changes. */
+[data-surface="project"] {
+  --bg: var(--project-bg);
+  --fg: var(--project-fg);
+  --cursor-color: var(--project-fg);
+  --cursor-hover-color: var(--project-fg);
+  --cursor-hover-text: var(--project-fg);
+  --cursor-overlap-color: var(--project-bg);
 }
 
 @media (prefers-reduced-motion: reduce) {

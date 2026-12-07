@@ -1,5 +1,6 @@
 ---
 // Custom cursor. Text and links opt in to the three-colour hover with `data-cursor-target`.
+// `data-cursor-target="title"` (detail hero title): the dot takes its own colour, --cursor-title-color.
 // Layers: page and header < dot < recoloured copies of the targets, clipped to the dot.
 ---
 
@@ -31,6 +32,7 @@
   function update() {
     frame = 0;
     let over = false;
+    let overTitle = false;
 
     for (const { element, copy, touchesInk } of targets) {
       const rect = element.getBoundingClientRect();
@@ -41,9 +43,11 @@
       const hit = active && touchesInk(x - rect.left, y - rect.top);
       element.toggleAttribute('data-cursor-over', hit);
       over ||= hit;
+      overTitle ||= hit && element.dataset.cursorTarget === 'title';
     }
 
     root.toggleAttribute('data-cursor-active', active);
+    root.toggleAttribute('data-cursor-over-title', overTitle);
     root.toggleAttribute('data-cursor-over-target', over);
     dot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
     overlap.style.clipPath = `circle(calc(var(--cursor-size) / 2) at ${x}px ${y}px)`;
@@ -132,6 +136,10 @@
 
     [data-cursor-over-target] .cursor {
       background: var(--cursor-hover-color);
+    }
+
+    [data-cursor-over-title] .cursor {
+      background: var(--cursor-title-color);
     }
 
     [data-cursor-target][data-cursor-over] {
