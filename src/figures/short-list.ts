@@ -69,11 +69,12 @@ const ROWS = [
 
 const LIFE = 32; // s, a pickup stays in its pile
 const FADE = 2; // s, at the end of its life
-const FALL = 2.4; // s, from the top of a row to its baseline
+const FALL = 2.4; // s, from the top of the yellow cab row to its baseline
 const FADE_IN = 0.3; // s
 const STREAK = 6; // px, length of a falling pickup
-const FILL = 0.9; // the tallest pile, as a share of the row height
-const MIN_TALLEST = 12; // pickups in the tallest pile of a row
+const FILL = 0.9; // the tallest yellow cab pile, as a share of its row height
+const ROW_SPLIT = 0.6; // share of the height for the yellow cab row; the other row's piles are low
+const MIN_TALLEST = 12; // pickups in the tallest pile
 const MAX_TALLEST = 48; // above it the pickups get taller instead of more
 
 function readTokens() {
@@ -105,15 +106,21 @@ export default defineFigure({
     const top = textSize * 2 + space2 + space4; // below the readout
     const footer = space2 + textSize; // bracket and its number
     // Readout, two rows and their brackets fill the height.
-    const rowHeight = Math.max((height - top - space4) / 2 - footer, 0);
-    // The tallest pile stays below the row label.
-    const pileHeight = Math.max(Math.min(rowHeight * FILL, rowHeight - textSize - space1), 0);
+    const bothRows = Math.max(height - top - space4 - footer * 2, 0);
+    const rowHeights = [bothRows * ROW_SPLIT, bothRows * (1 - ROW_SPLIT)];
+    // One scale for both rows: a pickup is the same share of its fleet's pickups in each, and the
+    // busiest yellow cab zone sets the height. It stays below the row label.
+    const pileHeight = Math.max(
+      Math.min(rowHeights[0] * FILL, rowHeights[0] - textSize - space1),
+      0,
+    );
     // Pickups as high as they are wide while that fills the row; in a high row they get taller.
     const tallest = Math.min(
       Math.max(Math.round(pileHeight / (pitch + gap)), MIN_TALLEST),
       MAX_TALLEST,
     );
     const step = pileHeight / tallest;
+    const dots = Math.round(tallest / ROWS[0].shares[0]); // per row
 
     const edges = Float32Array.from({ length: ZONES + 1 }, (_, zone) => Math.round(zone * pitch));
     return {
@@ -121,7 +128,9 @@ export default defineFigure({
       step,
       dotHeight: Math.max(step - gap, 1),
       streakWidth: pitch >= 4 ? 2 : 1,
-      speed: rowHeight / FALL, // px per second
+      dots,
+      rate: dots / LIFE, // pickups per second, per row
+      speed: rowHeights[0] / FALL, // px per second
       x: edges,
       columnWidth: Float32Array.from({ length: ZONES }, (_, zone) =>
         Math.max(edges[zone + 1] - edges[zone] - gap, 1),
@@ -130,8 +139,6 @@ export default defineFigure({
       readout: { count: -1, text: '' },
       field: { color: '', fills: [] as CanvasGradient[] },
       rows: ROWS.map(({ shares, bracket }, row) => {
-        // Each row has its own scale: its busiest zone holds `tallest` pickups.
-        const dots = Math.round(tallest / shares[0]);
         // Zone of every pickup: each zone gets its share of the pickups, then the order is mixed.
         // The piles hold exactly one round of it, so they keep their heights.
         const zones = new Uint16Array(dots);
@@ -148,13 +155,11 @@ export default defineFigure({
           zones[i] = zones[other];
           zones[other] = kept;
         }
-        const rowTop = top + row * (rowHeight + footer + space4);
+        const rowTop = top + row * (rowHeights[0] + footer + space4);
         return {
           zones,
-          dots,
-          rate: dots / LIFE, // pickups per second
           top: rowTop,
-          base: Math.round(rowTop + rowHeight),
+          base: Math.round(rowTop + rowHeights[row]),
           bracketEnd: edges[bracket],
         };
       }),
@@ -163,6 +168,7 @@ export default defineFigure({
 
   draw(ctx, state, { progress, elapsed, idle, colors }) {
     const { rows, x, columnWidth, heights, step, dotHeight, streakWidth, speed } = state;
+    const { dots, rate } = state;
     const { readout, field, textSize, space1, space2 } = state;
     const time = elapsed.enter / 1000 + idle; // s
     const shown = easeOutCubic(progress.enter);
@@ -185,7 +191,7 @@ export default defineFigure({
 
     let count = 0;
     for (let r = 0; r < rows.length; r++) {
-      const { zones, dots, rate, top, base, bracketEnd } = rows[r];
+      const { zones, top, base, bracketEnd } = rows[r];
       const offset = r / rows.length; // the rows do not drop in step
       const newest = Math.floor(time * rate + offset);
       count += dots + newest; // the piles are full from the start
