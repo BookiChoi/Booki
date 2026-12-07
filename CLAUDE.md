@@ -26,7 +26,7 @@ Exists now:
 - `src/pages/about.astro`: About page. The copy is in `src/content/about.md` (final; paragraphs separated by an empty line). Edit the text only there.
 - `src/pages/projects/[slug].astro`: project detail page, one per collection entry: hero, then the sections from the MDX body. Also the project colour → black switch
 - `src/components/ProjectHero.astro`: detail hero: index, title, category
-- `src/components/ProjectSection.astro`, `src/components/Read.astro`, `src/components/Pull.astro`: `<Section>`, `<Read>` and `<Pull>` in the project MDX files (no import needed)
+- `src/components/ProjectSection.astro`, `src/components/Read.astro`, `src/components/Pull.astro`, `src/components/Credit.astro`: `<Section>`, `<Read>`, `<Pull>` and `<Credit>` in the project MDX files (no import needed)
 - `src/components/ProjectList.astro`: project card carousel, and the white → black switch
 - `src/content.config.ts`, `src/content/projects/<slug>.mdx`: the projects collection (placeholder text and categories so far)
 - `src/assets/cards/`: one card PNG per project, referenced from `card` in the frontmatter
@@ -135,13 +135,17 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 
 - Hero: title from `heroTitle` in the frontmatter (with `\n` for a line break), or `title` if it is not set; index from `order`; label from `category`. No entrance animation.
 - The page snaps like the landing: the hero and each section are one full screen (CSS `scroll-snap-type: y mandatory` in `[slug].astro`). No snap below 1024px or with reduced motion. Text and figure scroll together; no pinning, no scroll-scrubbing.
-- **Content rule: a section must fit one screen, also with `( READ )` open.** Result: 1–3 sentences. `<Read>`: 1–2 short paragraphs. The dev server warns in the browser console when a section is taller than the window. In a low window the figure gets smaller, the text does not.
+- **Content rule: a section must fit one screen, also with `( READ )` open.** Result: 1–3 sentences. `<Read>`: 2–3 short paragraphs, then one `<Pull>` and one `<Credit>`. The dev server warns in the browser console when a section is taller than the window. In a low window the figure gets smaller, the text does not.
 - Hero → sections: when the first section passes half the viewport, the background fades to black (`--surface-fade`), and the header and cursor take `--project-accent`. Instant with reduced motion.
 - Each section: number `001` with the `( READ )` label on the same baseline, at the right edge of the text column; then title and result; figure on the right with a caption below. The number is automatic. In MDX:
   ```mdx
   <Section title="Short list," titleRest="big pilot." figure="demo" caption="Fig. 01 Title. One sentence.">
     Result in one to three sentences, with the **key number** in bold.
-    <Read>Longer detail: method, numbers, caveats.</Read>
+    <Read>
+      Two or three short paragraphs: method, numbers, caveats.
+      <Pull>One punchline.</Pull>
+      <Credit>Data: source, period</Credit>
+    </Read>
   </Section>
   ```
 - **Text hierarchy** (owner; replaces the single text style in Figma). Calm, with room around the text. Tokens only: `--size-*`, `--text-*` (colour), `--tracking-*`, `--leading-*`. Sizes are at 1920 / 1440.
@@ -150,8 +154,9 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
   3. Lede (the result): 28 / 21px, `--text-lede`, 32px under the title.
   4. Body (`<Read>`): 19 / 16px, `--text-body`, brighter than the lede. Lines of at most `--read-measure`.
   5. Bold emphasis (`**bold**`): Extrabold 800, `--text-strong`. 1–3 per section, on the numbers or words that carry the message.
-  6. `<Pull>`: optional, one punchline at the end of a `<Read>`. 32 / 26px, Extrabold, `--text-strong`.
-  7. Caption: 12px, `Fig. 0X Title.` in `--text-strong`, the rest in `--text-dim` (split automatically after the title). Lines of at most `--caption-measure`.
+  6. `<Pull>`: one punchline after the paragraphs of a `<Read>`. 32 / 26px, Extrabold, `--text-strong`.
+  7. `<Credit>`: the source, 24px below `<Pull>`. 12px, `--text-dim`.
+  8. Caption: 12px, `Fig. 0X Title.` in `--text-strong`, the rest in `--text-dim` (split automatically after the title). Lines of at most `--caption-measure`.
 - `( READ )` is a button, not a link: it opens the `<Read>` text below the result and becomes `( CLOSE )` (`--read-duration`, instant with reduced motion). The figure does not move while text and figure are side by side. No `<Read>`, no label.
 - Figure size/position in Figma is approximate. Implemented as: the whole area right of the 486px text column, to the page inset, and from the top of the section number down to the caption. No fixed ratio: the figure grows with the window height. Only when stacked (below 1024px) it is 16:9 (`--figure-ratio`).
 - A figure draws from edge to edge of its canvas, with its left edge in line with the caption, and must work in any ratio, from wide and low to taller than wide.

@@ -101,7 +101,7 @@
   --text-title-rest: #7a7a7a;            /* second part of the title */
   --text-lede: #a3a3a3;                  /* result */
   --text-body: #cfcfcf;                  /* <Read>, brighter than the result */
-  --text-dim: #767676;                   /* section number, caption; 4.5:1 on black */
+  --text-dim: #767676;                   /* section number, caption, <Credit>; 4.5:1 on black */
 
   /* ---------- Typography ---------- */
   --font-sans: "ES Allianz", "Helvetica Neue", Arial, sans-serif;
@@ -125,7 +125,7 @@
   --size-lede: clamp(1.25rem, 1.4583vw, 1.75rem);    /* 28: result; Figma has 23 for all text */
   --size-body: clamp(1rem, 0.9896vw, 1.1875rem);     /* 19, at least 16: <Read> */
   --size-pull: clamp(1.625rem, 1.6667vw, 2rem);      /* 32, at least 26: <Pull> */
-  --size-caption: 0.75rem;                           /* 12: figure caption */
+  --size-caption: 0.75rem;                           /* 12: figure caption, <Credit> */
 
   --tracking-display: -0.06em;       /* 15.78/263, 6/100, 3/50, 1.38/23 */
   --tracking-about: -0.03em;         /* owner; Figma has -0.06em */

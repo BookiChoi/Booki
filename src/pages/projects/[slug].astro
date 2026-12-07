@@ -3,6 +3,7 @@ import type { GetStaticPaths } from 'astro';
 import { getCollection, render } from 'astro:content';
 import ProjectHero from '../../components/ProjectHero.astro';
 import ProjectSection from '../../components/ProjectSection.astro';
+import Credit from '../../components/Credit.astro';
 import Pull from '../../components/Pull.astro';
 import Read from '../../components/Read.astro';
 import Layout from '../../layouts/Layout.astro';
@@ -20,7 +21,7 @@ const { Content } = await render(project);
 <Layout title={title} project={project.id}>
   <ProjectHero title={heroTitle ?? title} order={order} category={category} />
   <div class="sections">
-    <Content components={{ Section: ProjectSection, Read, Pull }} />
+    <Content components={{ Section: ProjectSection, Read, Pull, Credit }} />
   </div>
 </Layout>
 

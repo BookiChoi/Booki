@@ -1,0 +1,19 @@
+---
+// Source line at the end of a <Read>, below <Pull>: <Credit>Data: ...</Credit>.
+// A <span> without paragraphs, for the same reason as in Pull.astro.
+const text = (await Astro.slots.render('default')).replace(/<\/?p>/g, '');
+---
+
+<span set:html={text} />
+
+<style>
+  span {
+    display: block;
+    margin-top: var(--space-5);
+    color: var(--text-dim);
+    font-size: var(--size-caption);
+    letter-spacing: var(--tracking-label);
+    line-height: var(--leading-caption);
+    transition: color var(--surface-fade);
+  }
+</style>
