@@ -1,7 +1,7 @@
 ---
 const base = import.meta.env.BASE_URL;
+// Project detail pages and About link to the project list. About has no link to itself.
 const isAbout = Astro.url.pathname.startsWith(`${base}about`);
-// Project detail pages only: a way back to the project list.
 const isProject = Astro.url.pathname.startsWith(`${base}projects/`);
 ---
 
@@ -14,17 +14,15 @@ const isProject = Astro.url.pathname.startsWith(`${base}projects/`);
   </a>
   <nav aria-label="Main">
     {
-      isProject && (
+      (isProject || isAbout) && (
         <a class="label" href={`${base}#projects`} aria-label="Projects" data-cursor-target>( Projects )</a>
       )
     }
-    <a
-      class="label"
-      href={`${base}about`}
-      aria-label="About"
-      aria-current={isAbout ? 'page' : undefined}
-      data-cursor-target>( About )</a
-    >
+    {
+      !isAbout && (
+        <a class="label" href={`${base}about`} aria-label="About" data-cursor-target>( About )</a>
+      )
+    }
   </nav>
 </header>
 

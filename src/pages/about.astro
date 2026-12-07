@@ -13,9 +13,6 @@ const contacts = [
 <Layout title="About">
   <article>
     <h1 class="visually-hidden">About</h1>
-    <div class="copy" data-cursor-target>
-      <Content />
-    </div>
     <nav aria-label="Contact">
       {
         contacts.map(({ label, href, newTab }) => (
@@ -30,12 +27,24 @@ const contacts = [
         ))
       }
     </nav>
+    <div class="copy" data-cursor-target>
+      <Content />
+    </div>
   </article>
 </Layout>
 
 <style>
   article {
-    padding: var(--about-top) var(--page-inset-fluid) var(--space-11);
+    /* One empty line of the text, between the contact row and the text. */
+    --contact-gap: calc(var(--text-h1) * var(--leading-about));
+    --contact-height: calc(var(--text-label) * var(--leading-normal));
+    /* The contact row sits above the text without moving it from --about-top. In a narrow window
+       there is no room for that: the row then starts below the header. */
+    padding: max(
+        var(--about-top) - var(--contact-gap) - var(--contact-height),
+        var(--chrome-inset) * 2 + var(--logo-size)
+      )
+      var(--page-inset-fluid) var(--space-11);
   }
 
   .copy {
@@ -59,12 +68,11 @@ const contacts = [
     margin-top: 1lh;
   }
 
-  /* One empty line of the text above, like between paragraphs. */
   nav {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-5);
-    margin-top: calc(var(--text-h1) * var(--leading-about));
+    margin-bottom: var(--contact-gap);
   }
 
   /* Same link behaviour as in the header. */
