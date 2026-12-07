@@ -16,9 +16,13 @@ export const getStaticPaths = (async () => {
 const { project } = Astro.props;
 const { title, heroTitle, order } = project.data;
 const { Content } = await render(project);
+
+// Description for link previews: the first sentence of the first result, without the bold marks.
+const [, result = ''] = project.body?.match(/<Section[^>]*>([\s\S]*?)(?:<Read>|<\/Section>)/) ?? [];
+const [description] = result.replaceAll('**', '').trim().match(/^[\s\S]*?[.?!](?=\s|$)/) ?? [];
 ---
 
-<Layout title={title} project={project.id}>
+<Layout title={title} description={description} project={project.id}>
   <ProjectHero title={heroTitle ?? title} order={order} />
   <div class="sections">
     <Content components={{ Section: ProjectSection, Read, Pull, Credit }} />
