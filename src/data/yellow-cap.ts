@@ -53,3 +53,26 @@ export const AIRPORT_TOP_FIVE = [
   { fleet: YELLOW_CAB, airport: 'LaGuardia', fromAirport: 18.58, usual: 19.64, difference: -1.06 },
   { fleet: YELLOW_CAB, airport: 'JFK', fromAirport: 16.22, usual: 19.64, difference: -3.42 },
 ] as const;
+
+/**
+ * Share of rides (%) that are late at night, 10 p.m. to 5 a.m., on weekdays and on weekends, by
+ * month. 11 weekday holidays are left out.
+ * Source: outputs/q3/q3_monthly_decision_primary.csv.
+ */
+export const LATE_NIGHT_SHARE = [
+  { month: '2025-10', yellowCab: { weekday: 14.6, weekend: 27.0 }, apps: { weekday: 17.6, weekend: 27.6 } },
+  { month: '2025-11', yellowCab: { weekday: 14.0, weekend: 26.3 }, apps: { weekday: 17.4, weekend: 28.5 } },
+  { month: '2025-12', yellowCab: { weekday: 15.5, weekend: 25.6 }, apps: { weekday: 17.8, weekend: 26.9 } },
+  { month: '2026-01', yellowCab: { weekday: 13.0, weekend: 26.5 }, apps: { weekday: 16.2, weekend: 26.5 } },
+  { month: '2026-02', yellowCab: { weekday: 13.1, weekend: 28.3 }, apps: { weekday: 16.5, weekend: 26.3 } },
+  { month: '2026-03', yellowCab: { weekday: 13.3, weekend: 29.3 }, apps: { weekday: 16.8, weekend: 27.3 } },
+  { month: '2026-04', yellowCab: { weekday: 14.0, weekend: 26.6 }, apps: { weekday: 17.7, weekend: 26.8 } },
+  { month: '2026-05', yellowCab: { weekday: 14.6, weekend: 26.1 }, apps: { weekday: 18.0, weekend: 27.2 } },
+  { month: '2026-06', yellowCab: { weekday: 15.9, weekend: 28.3 }, apps: { weekday: 18.5, weekend: 28.3 } },
+  { month: '2026-07', yellowCab: { weekday: 15.5, weekend: 28.5 }, apps: { weekday: 18.3, weekend: 28.5 } },
+  { month: '2026-08', yellowCab: { weekday: 15.0, weekend: 28.8 }, apps: { weekday: 17.7, weekend: 28.1 } },
+  { month: '2026-09', yellowCab: { weekday: 15.7, weekend: 28.4 }, apps: { weekday: 17.4, weekend: 27.2 } },
+] as const;
+
+/** The month with the smallest yellow cab gap between weekend and weekday, in points. */
+export const SMALLEST_LATE_NIGHT_GAP = { month: '2025-12', points: 10.08 } as const;
