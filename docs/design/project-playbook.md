@@ -16,7 +16,7 @@ How every new project detail page is made. Yellow Cap is the reference implement
 - Copy and figures always say the same thing. When a text changes, check its figure too: labels, HUD, ariaLabel, src/data, and what the motion implies.
 - Plain words for readers with no domain background; no jargon/abbreviations (pp, CI, HVFHV...).
 - Every number in copy must match the figure and the data file exactly.
-- Each section must fit one screen with READ open at 1440x900 and 1920x1080.
+- Each section must fit one screen with READ open at 1440x760 and 1920x960 (a real browser window), 1440x900 and 1920x1080.
 - Caption: `Fig. 0X Title. One or two sentences.`
 
 ## 3. Figures (follow docs/design/figure-guide.md)
@@ -27,7 +27,7 @@ How every new project detail page is made. Yellow Cap is the reference implement
 - First painted frame = loop start state (no flash on enter).
 
 ## 4. Check every time
-- Playwright screenshots of each section at 1440x900 and 1920x1080, reduced motion stills, /dev/figures in all 4 colours, saved to screenshots/ (not committed). Coordinator reviews them.
+- Playwright screenshots of each section at 1440x760, 1920x960, 1440x900 and 1920x1080, reduced motion stills, /dev/figures in all 4 colours, saved to screenshots/ (not committed). Coordinator reviews them.
 - Frame time table (avg / 95% / max), target < 1ms avg.
 - No label collisions, no console errors.
 - Commit per step; push when the user says (or when the prompt says push).

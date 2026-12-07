@@ -110,7 +110,7 @@ const detailId = `read-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     max-width: var(--content-max);
     min-height: 100svh;
     margin-inline: auto;
-    padding: 0 var(--page-inset-fluid) var(--space-7);
+    padding: 0 var(--page-inset-fluid) var(--section-bottom);
     counter-increment: section;
     /* macOS draws light text on black too heavy. */
     -webkit-font-smoothing: antialiased;
@@ -123,7 +123,7 @@ const detailId = `read-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
   /* The figure and its caption take the whole height of the screen between the section paddings. */
   .figure {
-    height: calc(100svh - var(--space-7));
+    height: calc(100svh - var(--section-bottom));
     padding-top: var(--section-top);
   }
 
@@ -154,7 +154,7 @@ const detailId = `read-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--section-eyebrow-gap);
   }
 
   .number {
@@ -169,7 +169,7 @@ const detailId = `read-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   }
 
   h2 {
-    margin-bottom: var(--space-6);
+    margin-bottom: var(--section-title-gap);
     color: var(--text-strong);
     font-size: var(--size-title);
     font-weight: var(--weight-extrabold);
