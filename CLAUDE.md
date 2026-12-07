@@ -4,6 +4,8 @@ Personal portfolio site for Booki Choi, built with Astro. The site shows data an
 
 Repo: `BookiChoi/Booki` (capital B; the GitHub Pages path is case-sensitive). The custom domain is not decided yet; `<domain>` below is a placeholder.
 
+Every project detail page follows docs/design/project-playbook.md (facts -> copy -> figures -> checks), every time, without being asked.
+
 ## Commands
 
 | Command | What it does |
@@ -40,7 +42,7 @@ Exists now:
 - `src/styles/tokens.css`: the tokens the site uses, and the source of truth. Copied from `docs/design/tokens.css`, which stays as the original draft.
 - `src/styles/global.css`: base styles and the shared `.label` class
 - `public/fonts/`: ES Allianz files
-- `docs/design/`: `design.md` (spec), `tokens.css` (token draft), `figure-guide.md` (rules for every figure), `animation-reference.md`, and the stills in `design-stills/` and `animation-reference-stills/`
+- `docs/design/`: `design.md` (spec), `tokens.css` (token draft), `figure-guide.md` (rules for every figure), `project-playbook.md` (how every project detail page is made), `animation-reference.md`, and the stills in `design-stills/` and `animation-reference-stills/`
 - `.github/workflows/deploy.yml`: GitHub Pages deploy
 - `astro.config.mjs`, `tsconfig.json`, `package.json`, `AGENTS.md`
 
@@ -194,7 +196,7 @@ Accessibility and performance:
 - Every canvas has `role="img"` and an `aria-label`. Captions are DOM text. HUD readouts and labels may be drawn on the canvas; their final values go in `ariaLabel`.
 - Keep draw time under ~1 ms per frame on a mid-range laptop. No allocations in the hot loop.
 
-**Workflow for a new figure or page:** (1) one sentence on what it shows, (2) the phases, (3) the code. Wait for my OK after step 2 if the idea is new.
+**Workflow for a new figure or page:** (1) one sentence on what it shows, (2) pick one verb (no repeats within a project; phases only when order matters), (3) the code. Wait for my OK after step 2 if the idea is new.
 
 ## Copy tone
 
