@@ -65,7 +65,7 @@ Exists now:
 - Styling: Astro scoped `<style>` in components + global design tokens as CSS custom properties. No Tailwind, no CSS-in-JS.
 - Content: Astro Content Collections + MDX (`@astrojs/mdx`), one entry per project.
 - Animations: Canvas 2D, written by hand. **No animation or chart libraries** (no GSAP, D3, Three.js, Chart.js, etc.).
-- Fonts: **ES Allianz only**, self-hosted in `public/fonts/` (the site loads only the woff2 files, as `/fonts/ESAllianz-*.woff2`), licensed for web use. Files we have: Regular (400), Italic, ExtraBold (800), ExtraBold Italic. Figma also uses Book and Medium, which we don't have: for now both map to Regular 400 via `--weight-book` / `--weight-medium`, with `font-synthesis: none`. If the files arrive, only those two tokens change. The Control Upright / Andale Mono labels in Figma are dropped.
+- Fonts: **ES Allianz only**, self-hosted in `public/fonts/` (the site loads only the woff2 files; the `@font-face` rules are in `Layout.astro`, with `import.meta.env.BASE_URL` in the URLs), licensed for web use. Files we have: Regular (400), Italic, ExtraBold (800), ExtraBold Italic. Figma also uses Book and Medium, which we don't have: for now both map to Regular 400 via `--weight-book` / `--weight-medium`, with `font-synthesis: none`. If the files arrive, only those two tokens change. The Control Upright / Andale Mono labels in Figma are dropped.
 - Hosting: GitHub Pages, deployed by GitHub Actions on push to `main` (see Deploy).
 
 ## Deploy

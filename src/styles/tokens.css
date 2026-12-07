@@ -10,36 +10,9 @@
  * Owner has Regular (400), Italic, Extrabold (800), Extrabold Italic. Static, non-variable.
  * Figma also uses Book (body) and Medium (titles, about). Those files are not available,
  * so --weight-book and --weight-medium map to 400 until they are (see design.md §3).
- * Only woff2 is shipped: every browser we target supports it.
+ * The @font-face rules are in src/layouts/Layout.astro: their URLs need the base path of the
+ * site, which a CSS file cannot read.
  */
-@font-face {
-  font-family: "ES Allianz";
-  src: url("/fonts/ESAllianz-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "ES Allianz";
-  src: url("/fonts/ESAllianz-Italic.woff2") format("woff2");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "ES Allianz";
-  src: url("/fonts/ESAllianz-Extrabold.woff2") format("woff2");
-  font-weight: 800;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "ES Allianz";
-  src: url("/fonts/ESAllianz-ExtraboldItalic.woff2") format("woff2");
-  font-weight: 800;
-  font-style: italic;
-  font-display: swap;
-}
 
 :root {
   /* ---------- Color: primitives ---------- */
