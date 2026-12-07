@@ -71,6 +71,7 @@ figure 내부(그리드 8% white, dim 40% white)는 Figma에 없어서 animation
 - **좌우 대칭**으로 정리 (Figma 좌 50 / 우 33은 대략 배치였음, 사용자 확인). 콘텐츠 인셋 양쪽 48px(`--page-inset` = `--space-7`, 50에서 반올림), 상단 크롬(▲ 로고, `( ABOUT )`) 인셋 양쪽 24px(`--chrome-inset`, 23/33에서 정리). 로고 27px.
 - hero: 인덱스 좌측 세로 중앙, 제목 정중앙. 카테고리 라벨 없음 (사용자 결정). 제목은 NETFLIX, AIRBNB, THE YELLOW / CAP, ONLINE / RETAIL (668, 673은 프레임을 못 읽어 사용자 확인으로 정함). 등장 애니메이션 없음.
 - About: 왼쪽 정렬, 첫 줄 대문자 윗변 y302(`--about-top`), 글 너비 약 1280px(`--about-measure`), 줄 간격 107px(`--leading-about`). 전부 스틸에서 측정. 문단 사이 한 줄, 글 아래 160px은 Figma에 없어 정한 값. 자간은 -3%(`--tracking-about`, 사용자 결정, Figma는 -6%). 좁은 창에서는 최소 크기 없이 1920 비율로 줄어듦 (사용자 결정).
+- About 연락처 줄: 마지막 문단 아래 한 줄을 비우고 `( EMAIL )` `( LINKEDIN )` `( GITHUB )` `( RESUME )`. `( ABOUT )`와 같은 라벨 스타일, 간격 `--space-5`, 왼쪽 정렬. 좁은 창에서는 줄바꿈. 메일을 뺀 나머지는 새 탭에서 열림. 이력서 파일은 `public/resume.pdf` (사용자 결정, Figma에 없음).
 - 섹션 구현: 번호와 제목 사이, 본문 위치는 토큰(`--section-*`). 텍스트 컬럼은 좁은 창에서 줄어들고(최소 288px), 1920보다 넓은 창에서는 전체를 1920 너비로 가운데 둠. 1024px 미만에서는 글 아래에 figure.
 - 섹션 글자 위계 (사용자 결정, Figma와 다름. 차분하고 여백이 있게): 번호 `001` `--text-dim`(같은 줄 오른쪽 끝에 `( READ )`), 아래 24px → 두 톤 제목(`title`은 `--text-strong`, `titleRest`는 `--text-title-rest`, 항상 새 줄), 아래 32px → 결과 `--text-lede`, 아래 40px → `<Read>` 글 `--text-body`(결과보다 밝음, 문단 간격 1em, 최대 34em) → `<Pull>` 펀치라인 한 줄(32px, Extrabold, `--text-strong`, 위 40px) → `<Credit>` 출처 한 줄(12px, `--text-dim`, 위 24px). 굵은 강조는 Extrabold, `--text-strong`, 섹션당 1~3개. 캡션은 `Fig. 0X 제목.`만 `--text-strong`, 나머지는 `--text-dim`, 행간 1.5, 최대 34em.
 - `( READ )`: 링크가 아니라 펼치기 버튼 (사용자 결정). 처음에는 결과만 보이고, 번호와 같은 줄, 텍스트 컬럼 오른쪽 끝에 있음. 누르면 결과 아래에 자세한 글이 열리며 라벨이 그 자리에서 `( CLOSE )`로 바뀜. `--read-duration`(400ms), reduced-motion이면 즉시. 자세한 글이 없는 섹션은 라벨도 없음.
@@ -104,6 +105,7 @@ hover 효과 (사용자 설명 + 추천안 채택)
 - **`▲`, `( ABOUT )` (검정 페이지)**: 점 색은 그대로, 점과 겹친 글자만 #000000, 나머지는 hover색(리스트 #FF3E21, 디테일 `--project-accent`). 검정 배경에선 검정 점이 안 보여서 (사용자 결정).
 - **`▲`, `( ABOUT )` (디테일 hero)**: 점과 글자가 같은 색이라, 점과 겹친 글자만 배경색(`--project-bg`)으로 바뀜 (사용자 결정).
 - **About 본문**: 점은 #000000 그대로이고, 글자 모양에 닿으면 점과 겹친 글자만 #FFFFFF(`--cursor-text-overlap-color`). 나머지 글자색은 그대로 (사용자 결정).
+- **About 연락처 링크**: 라이트 페이지의 `( ABOUT )`와 같은 3색 효과 (사용자 결정).
 - **`( READ )`**: 검정 페이지의 헤더 링크와 같은 겹침 효과. 점은 `--project-accent`, 점과 겹친 글자는 #000000, 나머지 글자는 `--project-accent` (사용자 결정).
 - 프로젝트 리스트 카드: 커서 효과 없음, 카드 자체 반응(§6). 흰 점이 difference로 섞여 점 아래의 카드와 글자가 반전되어 둘 다 읽힌다.
 

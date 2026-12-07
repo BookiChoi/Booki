@@ -1,6 +1,13 @@
 ---
 import { Content } from '../content/about.md';
 import Layout from '../layouts/Layout.astro';
+
+const contacts = [
+  { label: 'Email', href: 'mailto:bookichoi98@gmail.com', newTab: false },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/bookichoi', newTab: true },
+  { label: 'GitHub', href: 'https://github.com/BookiChoi', newTab: true },
+  { label: 'Resume', href: `${import.meta.env.BASE_URL}resume.pdf`, newTab: true },
+];
 ---
 
 <Layout title="About">
@@ -9,6 +16,20 @@ import Layout from '../layouts/Layout.astro';
     <div class="copy" data-cursor-target>
       <Content />
     </div>
+    <nav aria-label="Contact">
+      {
+        contacts.map(({ label, href, newTab }) => (
+          <a
+            class="label"
+            href={href}
+            target={newTab ? '_blank' : undefined}
+            rel={newTab ? 'noopener' : undefined}
+            aria-label={label}
+            data-cursor-target
+          >{`( ${label} )`}</a>
+        ))
+      }
+    </nav>
   </article>
 </Layout>
 
@@ -36,6 +57,31 @@ import Layout from '../layouts/Layout.astro';
   /* One empty line between paragraphs. */
   .copy :global(p + p) {
     margin-top: 1lh;
+  }
+
+  /* One empty line of the text above, like between paragraphs. */
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5);
+    margin-top: calc(var(--text-h1) * var(--leading-about));
+  }
+
+  /* Same link behaviour as in the header. */
+  a {
+    position: relative;
+  }
+
+  /* Clickable wherever the cursor dot touches the link, not only under its centre. */
+  a::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--cursor-size) / -2);
+  }
+
+  /* Without the custom cursor. With it, Cursor.astro sets the hover colour. */
+  :global(html:not([data-cursor-active])) a:hover {
+    color: var(--cursor-hover-text);
   }
 </style>
 
