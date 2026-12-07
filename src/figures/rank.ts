@@ -7,7 +7,7 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
  * Fig. 01 of Airbnb. Main verb: rank. 104 hosts, one dot each, come in scattered and slide into
  * rank order, largest estimated revenue at risk on the left. Above them the running total is drawn
  * as a line. Brackets mark the first 15 hosts (half), the first 35 (80%), and the last 27, who show
- * no estimated revenue.
+ * no estimated revenue. All of it stays; a rider keeps going along the line, host by host.
  */
 
 const COUNT = hostCount;
@@ -26,18 +26,16 @@ const BRACKETS = [
 const POSITIONS = [1, HALF, EIGHTY, COUNT]; // numbered under the dots
 const POSITION_LABELS = POSITIONS.map(String);
 
-// One round, s.
-const LEAD = 0.8; // scattered
-const STEP = 0.012; // from one dot to the next
-const SLIDE = 0.9; // a dot, to its place
+// Once, s: all there within 2 s.
+const LEAD = 0.1; // scattered
+const STEP = 0.004; // from one dot to the next
+const SLIDE = 0.7; // a dot, to its place
 const SORTED_AT = LEAD + STEP * (COUNT - 1) + SLIDE;
-const LINE = 1.4; // the line, left to right
-const MARK = 0.6; // the brackets
-const HOLD = 3;
-const BACK = 1.4; // to scattered
-const REST = 0.3;
-const BACK_AT = SORTED_AT + LINE + MARK + HOLD;
-const ROUND = BACK_AT + BACK + REST;
+const LINE = 0.5; // the line, left to right
+const MARK = 0.3; // the brackets
+const DONE = SORTED_AT + LINE + MARK;
+const PASS = 6; // s, the rider from the first host to the last
+const RIDER = 4; // px, radius
 
 export default defineFigure({
   ariaLabel:
@@ -93,8 +91,8 @@ export default defineFigure({
     const { tracking, cap, space1, space2 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: sorted, with the line and all brackets
-    const time = still ? BACK_AT : idle % ROUND;
-    const back = still ? 0 : easeInOutCubic(clamp01((time - BACK_AT) / BACK));
+    const time = idle;
+    const back = 0;
     const kept = 1 - clamp01(back * 2);
     const drawn = (still ? 1 : clamp01((time - SORTED_AT) / LINE)) * COUNT; // dots the line has passed
     const marked = (still ? 1 : easeOutCubic(clamp01((time - SORTED_AT - LINE) / MARK))) * kept;
@@ -195,6 +193,25 @@ export default defineFigure({
         );
       }
       ctx.textAlign = 'left';
+    }
+
+    // The rider: along the line, pass after pass. The host it is over stands out.
+    if (!still && time >= DONE) {
+      const passed = ((time - DONE) % PASS) / PASS;
+      const at = passed * COUNT; // hosts behind it
+      const host = Math.min(Math.floor(at), COUNT - 1);
+      const part = at - host;
+      const x = lerp(host ? dotX[host - 1] : left, dotX[host], part);
+      const y = lerp(host ? lineY[host - 1] : base, lineY[host], part);
+      ctx.globalAlpha = shown * clamp01(passed * PASS * 3) * clamp01((1 - passed) * PASS * 3);
+      ctx.fillStyle = ctx.strokeStyle = host < EIGHTY ? colors.accent : colors.ink;
+      ctx.beginPath();
+      ctx.arc(x, y, RIDER, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(dotX[host], dotY, dot + 3, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     drawReadout(ctx, state, colors, shown, KEYS, VALUES, state.keyWidth);

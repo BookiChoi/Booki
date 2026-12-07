@@ -1,5 +1,5 @@
 import { superhost } from '../data/airbnb';
-import { clamp01, easeInOutCubic, easeOutCubic } from '../lib/canvas/easing';
+import { clamp01, easeOutCubic, lerp } from '../lib/canvas/easing';
 import { defineFigure } from '../lib/canvas/figure';
 import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '../lib/canvas/label';
 
@@ -7,7 +7,7 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
  * Fig. 03 of Airbnb. Main verb: mirror. A spine in the middle, four rows: the four biggest groups.
  * In each row the average estimated revenue of other hosts runs to the left and that of superhosts
  * to the right, on the same dollar scale. How many times more stands at the end of the superhost
- * bar. A difference, not a cause.
+ * bar. A difference, not a cause. The rows stay; a highlight goes from row to row.
  */
 
 const ROOM_NAMES: Record<string, string> = { 'Entire home/apt': 'WHOLE HOME', 'Private room': 'PRIVATE ROOM' };
@@ -30,14 +30,15 @@ const HIGH = 50000;
 const TICKS = [0, 25000, 50000];
 const TICK_LABELS = ['$0', '$25K', '$50K'];
 
-// One round, s.
-const LEAD = 0.5;
-const PER_ROW = 0.8; // from one row to the next
+// Once, s: all rows within 2 s.
+const LEAD = 0.1;
+const PER_ROW = 0.3; // from one row to the next
 const DRAW = 0.6; // a row, from the spine outward
-const HOLD = 3;
-const RETRACT = 0.7;
 const HELD_AT = LEAD + PER_ROW * (ROWS.length - 1) + DRAW;
-const ROUND = HELD_AT + HOLD + RETRACT + 0.3;
+// After that: a highlight, one row at a time.
+const EACH = 1; // s
+const CROSS = 0.3; // of it, from one row to the next
+const AWAY = 0.55; // a row without the highlight
 
 export default defineFigure({
   ariaLabel:
@@ -86,8 +87,12 @@ export default defineFigure({
     const { tracking, cap, space1, space2, space3 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: all four rows
-    const time = still ? HELD_AT : idle % ROUND;
-    const kept = still ? 1 : 1 - easeInOutCubic(clamp01((time - HELD_AT - HOLD) / RETRACT));
+    const time = still ? HELD_AT : idle;
+    const kept = 1;
+    const scanning = !still && time >= HELD_AT;
+    const turn = Math.max(time - HELD_AT, 0) / EACH;
+    const lit = Math.floor(turn) % ROWS.length;
+    const crossed = clamp01((turn - Math.floor(turn)) / CROSS);
 
     ctx.font = state.font;
     ctx.letterSpacing = `${tracking}px`;
@@ -124,22 +129,35 @@ export default defineFigure({
       const drawn = (still ? 1 : easeOutCubic(clamp01((time - LEAD - row * PER_ROW) / DRAW))) * kept;
       const labelled = (still ? 1 : clamp01((time - LEAD - row * PER_ROW - DRAW * 0.6) / 0.3)) * kept;
 
+      // How bright the row is: all the same until the highlight starts.
+      const highlight = !scanning
+        ? 1
+        : row === lit
+          ? Math.max(crossed, turn < 1 ? 1 : 0)
+          : row === (lit + ROWS.length - 1) % ROWS.length
+            ? 1 - crossed
+            : turn < 1
+              ? 1 - crossed
+              : 0;
+      const level = lerp(AWAY, 1, highlight);
+
       // The spine of the row, and its name above it.
       ctx.globalAlpha = shown;
       ctx.fillStyle = colors.dim;
       ctx.fillRect(spine, y - space1, 1, barHeight + space1 * 2);
       ctx.textAlign = 'center';
       ctx.fillStyle = colors.ink;
+      ctx.globalAlpha = shown * lerp(0.7, 1, highlight);
       ctx.fillText(label, spine + tracking / 2, y - space1 - space2);
 
       // Other hosts to the left, superhosts to the right, in the accent.
       const leftWidth = means[0] * unit * drawn;
       const rightWidth = means[1] * unit * drawn;
       ctx.fillStyle = colors.ink;
-      ctx.globalAlpha = shown * 0.45;
+      ctx.globalAlpha = shown * 0.45 * level;
       ctx.fillRect(spine - leftWidth, y, leftWidth, barHeight);
       ctx.fillStyle = colors.accent;
-      ctx.globalAlpha = shown;
+      ctx.globalAlpha = shown * level;
       ctx.fillRect(spine + 1, y, rightWidth, barHeight);
 
       // The averages at the ends of the bars, and how many times more.
@@ -151,7 +169,7 @@ export default defineFigure({
       ctx.textAlign = 'left';
       const valueX = spine + 1 + means[1] * unit + space2;
       ctx.fillText(values[1], valueX, textY);
-      ctx.fillStyle = colors.ink;
+      ctx.fillStyle = highlight > 0.5 ? colors.ink : colors.dim;
       ctx.fillText(ratio, valueX + state.valueWidth[row][1] + space3, textY);
     }
     ctx.textAlign = 'left';

@@ -5,8 +5,9 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
 
 /*
  * Fig. 02 of Airbnb. Main verb: dim. A grid of boroughs and room types. Each group has a square as
- * large as its share of the estimated revenue. The squares grow in, largest first; then all but
- * the four largest dim to ghosts, and the four stay, in the accent, with their shares.
+ * large as its share of the estimated revenue. The squares grow in, largest first, and stay; all
+ * but the four largest dim to ghosts. The accent goes from one of the four to the next, with its
+ * share.
  */
 
 const BOROUGHS = ['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island'];
@@ -39,18 +40,15 @@ const VALUES = [
   `$${Math.round(totalRevenue / 1e6)}M`, // 389,298,622 -> $389M
 ];
 
-// One round, s.
-const LEAD = 0.4;
+// Once, s.
+const LEAD = 0;
 const GROW = 0.6; // a square
-const GROW_STEP = (2 - GROW) / (GROUPS.length - 1); // all of them: 2 s
-const WAIT = 1;
-const DIM = 0.7;
-const HOLD = 3;
-const UNDIM = 0.6;
-const LEAVE = 0.5; // the squares go
-const DIM_AT = LEAD + 2 + WAIT;
-const UNDIM_AT = DIM_AT + DIM + HOLD;
-const ROUND = UNDIM_AT + UNDIM + LEAVE + 0.3;
+const GROW_STEP = (1.5 - GROW) / (GROUPS.length - 1); // all of them: 1.5 s
+const DIM = 0.5;
+const DIM_AT = 1.5;
+// After that: the accent on one of the four largest at a time.
+const EACH = 1.5; // s
+const CROSS = 0.25; // of it, from one to the next
 const SMALLEST = 3; // px, a square is never smaller: every group can be seen
 
 export default defineFigure({
@@ -86,11 +84,13 @@ export default defineFigure({
     const { size, columnX, rowY, tracking, cap } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: dimmed, the four largest in the accent with their shares
-    const time = still ? UNDIM_AT : idle % ROUND;
-    const dimmed = still
-      ? 1
-      : easeInOutCubic(clamp01((time - DIM_AT) / DIM)) * (1 - easeInOutCubic(clamp01((time - UNDIM_AT) / UNDIM)));
-    const left = still ? 0 : easeInOutCubic(clamp01((time - UNDIM_AT - UNDIM) / LEAVE));
+    const time = idle;
+    const dimmed = still ? 1 : easeInOutCubic(clamp01((time - DIM_AT) / DIM));
+    const left = 0;
+    // Which of the four has the accent, and how far it has come over from the one before.
+    const turn = Math.max(time - DIM_AT, 0) / EACH;
+    const lit = Math.floor(turn) % TOP;
+    const crossed = clamp01((turn - Math.floor(turn)) / CROSS);
 
     ctx.font = state.font;
     ctx.letterSpacing = `${tracking}px`;
@@ -128,19 +128,29 @@ export default defineFigure({
 
       // The square: white, then in the accent for the four largest and a ghost for the others.
       // Always with an outline, so that the smallest groups can be seen too.
+      // How much of the accent it has: all four in the still, one at a time otherwise.
+      const accent = !group.isTop
+        ? 0
+        : still
+          ? 1
+          : i === lit
+            ? crossed
+            : i === (lit + TOP - 1) % TOP && turn >= 1
+              ? 1 - crossed
+              : 0;
       ctx.fillStyle = ctx.strokeStyle = colors.ink;
-      ctx.globalAlpha = shown * clamp01(grown * 4) * (group.isTop ? 1 - dimmed : lerp(0.85, 0.12, dimmed));
+      ctx.globalAlpha = shown * clamp01(grown * 4) * lerp(0.85, group.isTop ? 0.45 * (1 - accent) : 0.12, dimmed);
       ctx.fillRect(x, y, side, side);
-      ctx.globalAlpha = shown * clamp01(grown * 4) * (group.isTop ? 1 - dimmed : lerp(0.85, 0.45, dimmed));
+      ctx.globalAlpha = shown * clamp01(grown * 4) * lerp(0.85, group.isTop ? 0.7 * (1 - accent) : 0.45, dimmed);
       ctx.strokeRect(x + 0.5, y + 0.5, side - 1, side - 1);
-      if (!group.isTop || dimmed <= 0) continue;
+      if (accent * dimmed <= 0) continue;
       ctx.fillStyle = colors.accent;
-      ctx.globalAlpha = shown * dimmed;
+      ctx.globalAlpha = shown * dimmed * accent;
       ctx.fillRect(x, y, side, side);
       // Its share, cut out of the square.
       ctx.globalCompositeOperation = 'destination-out';
       ctx.fillStyle = colors.ink;
-      ctx.globalAlpha = dimmed;
+      ctx.globalAlpha = dimmed * accent;
       ctx.fillText(group.label, columnX[group.column] - state.labelWidth[i] / 2, rowY[group.row] + cap / 2);
       ctx.globalCompositeOperation = 'source-over';
     }

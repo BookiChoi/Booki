@@ -6,7 +6,8 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
 /*
  * Fig. 04 of Airbnb. Main verb: overtake. Two runners, Manhattan and Brooklyn, go through the
  * years 2010 to 2025; each leaves its reviews per year behind as a line. Both fall in 2020. In
- * 2024 Manhattan ends above Brooklyn again, and the gap grows in 2025.
+ * 2024 Manhattan ends above Brooklyn again, and the gap grows in 2025. The lines stay; the two
+ * run the years again and again, over their own lines.
  */
 
 const YEARS = reviewYears;
@@ -36,8 +37,8 @@ const NUMBER_LABELS = NUMBERS.map((count) => count.toLocaleString('en-US'));
 // One round, s.
 const LEAD = 0.5;
 const PER_YEAR = 0.5;
-const HOLD = 3;
-const FADE = 0.8;
+const HOLD = 2;
+const FADE = 0.3; // the runners only, before they start again
 const END_AT = LEAD + PER_YEAR * LAST;
 const ROUND = END_AT + HOLD + FADE + 0.3;
 
@@ -82,7 +83,9 @@ export default defineFigure({
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: both lines to 2025, the flag and both gaps
     const time = still ? END_AT : idle % ROUND;
-    const kept = still ? 1 : 1 - clamp01((time - END_AT - HOLD) / FADE);
+    const kept = 1;
+    const full = still || idle >= ROUND; // after the first run the lines and notes stay
+    const riding = still ? 1 : clamp01(time / FADE) * (1 - clamp01((time - END_AT - HOLD) / FADE));
     const at = clamp01((time - LEAD) / (PER_YEAR * LAST)) * LAST; // in years since the first
     const year = Math.min(Math.floor(at), LAST - 1);
     const part = at - year; // straight from one year to the next
@@ -113,9 +116,9 @@ export default defineFigure({
     ctx.textAlign = 'left';
 
     // 2020, once the runners are there: a dim line through the plot.
-    if (at >= CRASH) {
+    if (full || at >= CRASH) {
       ctx.strokeStyle = colors.dim;
-      ctx.globalAlpha = shown * kept * clamp01((at - CRASH) * 2);
+      ctx.globalAlpha = shown * (full ? 1 : clamp01((at - CRASH) * 2));
       ctx.setLineDash(state.dash);
       ctx.beginPath();
       ctx.moveTo(Math.round(yearX[CRASH]) + 0.5, top);
@@ -135,9 +138,10 @@ export default defineFigure({
       ctx.lineWidth = LINE;
       ctx.globalAlpha = shown * kept * (s ? 0.8 : 1);
       ctx.beginPath();
-      for (let i = 0; i <= year; i++) ctx.lineTo(yearX[i], pointY[s][i]);
-      ctx.lineTo(nowX, nowY[s]);
+      for (let i = 0; i <= (full ? LAST : year); i++) ctx.lineTo(yearX[i], pointY[s][i]);
+      if (!full) ctx.lineTo(nowX, nowY[s]);
       ctx.stroke();
+      ctx.globalAlpha = shown * riding * (s ? 0.8 : 1);
       ctx.beginPath();
       ctx.arc(nowX, nowY[s], DOT, 0, Math.PI * 2);
       ctx.fill();
@@ -148,9 +152,9 @@ export default defineFigure({
     ctx.lineWidth = 1;
 
     // Manhattan ahead again: a flag on a pole over its 2024 point, and the gap in 2024 and 2025.
-    if (reached >= AHEAD_FROM) {
+    if (full || reached >= AHEAD_FROM) {
       const flagX = Math.round(yearX[AHEAD_FROM]) + 0.5;
-      ctx.globalAlpha = shown * kept * (still ? 1 : clamp01((time - LEAD - AHEAD_FROM * PER_YEAR) / 0.3));
+      ctx.globalAlpha = shown * (full ? 1 : clamp01((time - LEAD - AHEAD_FROM * PER_YEAR) / 0.3));
       ctx.strokeStyle = ctx.fillStyle = colors.ink;
       ctx.beginPath();
       ctx.moveTo(flagX, pointY[0][AHEAD_FROM] - DOT - space1);
@@ -160,11 +164,11 @@ export default defineFigure({
     }
     for (let g = 0; g < GAPS.length; g++) {
       const { index, label } = GAPS[g];
-      if (reached < index) continue;
+      if (!full && reached < index) continue;
       const x = Math.round(yearX[index]) + 0.5;
       const upper = pointY[0][index];
       const lower = pointY[1][index];
-      ctx.globalAlpha = shown * kept * (still ? 1 : clamp01((time - LEAD - index * PER_YEAR) / 0.3));
+      ctx.globalAlpha = shown * (full ? 1 : clamp01((time - LEAD - index * PER_YEAR) / 0.3));
       ctx.strokeStyle = ctx.fillStyle = colors.ink;
       ctx.beginPath();
       ctx.moveTo(x, upper + DOT + 1);

@@ -7,7 +7,7 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
  * Fig. 06 of Airbnb. Main verb: narrow. A field of dots, one for every ten listings. First the
  * listings without a revenue estimate fade, then those that show $0 dim. A frame narrows from the
  * whole field to the dots that are left, which gather inside it: the part the revenue figures
- * describe.
+ * describe. It stays narrowed: the dots in the frame stir, the ghosts glimmer.
  */
 
 const PER_DOT = 10;
@@ -24,17 +24,14 @@ const FRAME = `MOST ACTIVE ${RANGE}`;
 const LEGEND = `1 DOT = ${PER_DOT} LISTINGS`;
 const STEPS = ['NO ESTIMATE', '$0'];
 
-// One round, s.
-const LEAD = 1.2; // all dots lit
-const CHANGE = 0.8; // a group fades or dims
-const WAIT = 1;
-const NARROW = 1.5; // the frame, and the dots that gather in it
-const HOLD = 3;
-const BACK = 1.5;
-const ZERO_AT = LEAD + CHANGE + WAIT;
-const NARROW_AT = ZERO_AT + CHANGE + WAIT;
-const BACK_AT = NARROW_AT + NARROW + HOLD;
-const ROUND = BACK_AT + BACK + 0.3;
+// Once, s: narrowed within 2 s.
+const LEAD = 0.2; // all dots lit
+const CHANGE = 0.4; // a group fades or dims
+const NARROW = 0.9; // the frame, and the dots that gather in it
+const ZERO_AT = LEAD + CHANGE;
+const NARROW_AT = ZERO_AT + CHANGE;
+const STIR = 0.7; // px, a dot in the frame
+const GROUPS = 4; // of ghosts, each with its own glimmer
 const GHOST = 0.12;
 const DIM = 0.34;
 
@@ -113,8 +110,8 @@ export default defineFigure({
     const { tracking, cap, space2 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: narrowed, with all labels
-    const time = still ? BACK_AT : idle % ROUND;
-    const back = still ? 0 : easeInOutCubic(clamp01((time - BACK_AT) / BACK));
+    const time = idle;
+    const back = 0;
     const kept = 1 - back;
     const faded = (still ? 1 : clamp01((time - LEAD) / CHANGE)) * kept;
     const dimmed = (still ? 1 : clamp01((time - ZERO_AT) / CHANGE)) * kept;
@@ -122,8 +119,11 @@ export default defineFigure({
 
     // The field: listings without an estimate, listings that show $0, and the rest.
     ctx.fillStyle = colors.ink;
-    ctx.globalAlpha = shown * lerp(1, GHOST, faded);
-    for (let i = 0; i < ghosts.length; i++) ctx.fillRect(x[ghosts[i]], y[ghosts[i]], size, size);
+    for (let group = 0; group < GROUPS; group++) {
+      const glimmer = still ? 1 : 1 + 0.45 * Math.sin(idle * 1.7 + group * 1.6) * faded;
+      ctx.globalAlpha = shown * lerp(1, GHOST * glimmer, faded);
+      for (let i = group; i < ghosts.length; i += GROUPS) ctx.fillRect(x[ghosts[i]], y[ghosts[i]], size, size);
+    }
     ctx.globalAlpha = shown * lerp(1, DIM, dimmed);
     for (let i = 0; i < zeros.length; i++) ctx.fillRect(x[zeros[i]], y[zeros[i]], size, size);
     ctx.globalAlpha = shown;
@@ -131,7 +131,13 @@ export default defineFigure({
       // Room for the dots that gather: what was there goes dark.
       if (narrowed >= 1) ctx.clearRect(0, top - 1, state.blockWidth, state.blockHeight);
       for (let i = 0; i < active.length; i++) {
-        ctx.fillRect(lerp(x[active[i]], toX[i], narrowed), lerp(y[active[i]], toY[i], narrowed), size, size);
+        const stir = still ? 0 : STIR * narrowed;
+        ctx.fillRect(
+          lerp(x[active[i]], toX[i], narrowed) + Math.sin(idle * 2.1 + i) * stir,
+          lerp(y[active[i]], toY[i], narrowed) + Math.cos(idle * 1.7 + i * 2.3) * stir,
+          size,
+          size,
+        );
       }
     } else {
       for (let i = 0; i < active.length; i++) ctx.fillRect(x[active[i]], y[active[i]], size, size);

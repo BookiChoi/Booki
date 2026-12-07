@@ -5,9 +5,9 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
 
 /*
  * Fig. 05 of Airbnb. Main verb: scan. A grid of 5,540 cells, one per short-stay listing. A beam
- * crosses it from left to right and checks each cell. 367 show no registration number: they light
- * in the accent, and after the sweep they fly out into four stacks, one per borough. Most of them
- * are Manhattan's.
+ * keeps crossing it from left to right. 367 show no registration number: they stand in four
+ * stacks, one per borough, and where they were in the grid a cell flashes in the accent as the
+ * beam passes. Most of them are Manhattan's.
  */
 
 const CELLS = registration.shortStay;
@@ -44,16 +44,15 @@ const FOUND_CELLS = (() => {
 const IS_FOUND = new Uint8Array(CELLS);
 for (const cell of FOUND_CELLS) IS_FOUND[cell] = 1;
 
-// One round, s.
-const SWEEP = 6;
-const WAIT = 0.4;
+// Once, s: the grid lights and the 367 fly to their stacks, within 2 s.
+const SHOW = 0.5;
+const FLY_AT = 0.3;
 const FLY = 0.8; // a cell, to its stack
-const FLY_STEP = 1 / FOUND; // all of them leave within 1 s
-const HOLD = 3;
-const BACK = 1.4;
-const FLY_AT = SWEEP + WAIT;
-const BACK_AT = FLY_AT + 1 + FLY + HOLD;
-const ROUND = BACK_AT + BACK + 0.3;
+const FLY_STEP = 0.6 / FOUND; // all of them leave within 0.6 s
+const DONE = FLY_AT + 0.6 + FLY;
+// After that: the beam, pass after pass.
+const SWEEP = 6; // s
+const FLASH = 0.7; // s, a cell without a number after the beam has passed it
 
 export default defineFigure({
   ariaLabel:
@@ -143,10 +142,11 @@ export default defineFigure({
     const { tracking, cap, space1, space2 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: the whole grid checked, the 367 in their stacks
-    const time = still ? BACK_AT : idle % ROUND;
-    const back = still ? 0 : easeInOutCubic(clamp01((time - BACK_AT) / BACK));
-    const swept = still ? 1 : clamp01(time / SWEEP); // the beam, across the grid
-    const beamX = Math.round(swept * gridWidth);
+    const time = idle;
+    const back = 0;
+    const sweeping = !still && time >= DONE;
+    const pass = sweeping ? (time - DONE) % SWEEP : 0; // s into this pass of the beam
+    const beamX = Math.round((pass / SWEEP) * gridWidth);
 
     // The two sheets of the grid. Not in the loop: only when the colours change. A cell that
     // shows no number is left out of the checked sheet: it is drawn on its own.
@@ -179,22 +179,18 @@ export default defineFigure({
       sheets.empty = sheet(0.1, true);
       sheets.lit = sheet(0.32, false);
     }
-    const { scale } = sheets;
 
     ctx.globalAlpha = shown;
     ctx.drawImage(sheets.empty!, 0, gridTop, gridWidth, gridHeight);
-    if (beamX > 0) {
-      // Checked cells: left of the beam. They go dark again while the found cells fly back.
-      ctx.globalAlpha = shown * (1 - back);
-      ctx.drawImage(sheets.lit!, 0, 0, beamX * scale, gridHeight * scale, 0, gridTop, beamX, gridHeight);
-    }
+    // Checked cells: all of them.
+    ctx.globalAlpha = shown * (still ? 1 : clamp01(time / SHOW));
+    ctx.drawImage(sheets.lit!, 0, gridTop, gridWidth, gridHeight);
 
     // The cells that show no number, in the accent: in the grid once the beam has passed them,
     // then on their way to their stack.
     ctx.fillStyle = colors.accent;
     ctx.globalAlpha = shown;
     for (let i = 0; i < FOUND; i++) {
-      if (fromX[i] >= beamX) continue;
       const flown = still
         ? 1
         : easeInOutCubic(clamp01((time - FLY_AT - i * FLY_STEP) / FLY)) * (1 - back);
@@ -206,13 +202,23 @@ export default defineFigure({
       );
     }
 
+    // Where they were in the grid: a flash as the beam passes.
+    if (sweeping) {
+      for (let i = 0; i < FOUND; i++) {
+        const since = ((beamX - fromX[i]) / gridWidth) * SWEEP; // s since the beam passed
+        if (since < 0 || since >= FLASH) continue;
+        ctx.globalAlpha = shown * (1 - since / FLASH);
+        ctx.fillRect(fromX[i], fromY[i], state.cellWidth, state.cellHeight);
+      }
+    }
+
     ctx.font = state.font;
     ctx.letterSpacing = `${tracking}px`;
     ctx.lineWidth = 1;
 
-    // The beam, with its name, while it crosses.
-    if (!still && time < SWEEP + WAIT) {
-      const fade = clamp01(time / 0.3) * clamp01((SWEEP + WAIT - time) / WAIT);
+    // The beam, with its name. Soft at both ends of its way.
+    if (sweeping) {
+      const fade = clamp01(pass / 0.3) * clamp01((SWEEP - pass) / 0.3);
       ctx.globalAlpha = shown * fade;
       ctx.fillStyle = colors.accent;
       ctx.fillRect(beamX, gridTop - space1, 1.5, gridHeight + space1);
@@ -238,8 +244,8 @@ export default defineFigure({
       }
     }
 
-    // Readout: the cells the beam has passed, up to 5,540.
-    const checked = Math.round(swept * CELLS);
+    // Readout: the cells checked run up to 5,540 and stay there.
+    const checked = still ? CELLS : Math.round(clamp01(time / DONE) * CELLS);
     if (checked !== state.checked.count) {
       state.checked.count = checked;
       state.checked.text = `${checked.toLocaleString('en-US')}/${TOTAL}`;
