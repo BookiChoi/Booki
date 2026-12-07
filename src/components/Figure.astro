@@ -1,0 +1,54 @@
+---
+import type { Figure } from '../lib/canvas/figure';
+
+interface Props {
+  /** File name in src/figures/, without .ts. */
+  name: string;
+  /** "Fig. 01 Title. One or two sentences." */
+  caption: string;
+}
+
+const { name, caption } = Astro.props;
+const figures = import.meta.glob<Figure>('../figures/*.ts', { eager: true, import: 'default' });
+const figure = figures[`../figures/${name}.ts`];
+if (!figure) throw new Error(`No figure "${name}". Expected src/figures/${name}.ts.`);
+---
+
+<figure>
+  <div class="panel">
+    <canvas data-figure={name} role="img" aria-label={figure.ariaLabel}></canvas>
+  </div>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<script>
+  import type { Figure } from '../lib/canvas/figure';
+  import { mountFigure } from '../lib/canvas/runtime';
+
+  // Every figure is its own chunk. Only the ones on the page are loaded.
+  const figures = import.meta.glob<Figure>('../figures/*.ts', { import: 'default' });
+
+  for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas[data-figure]')) {
+    figures[`../figures/${canvas.dataset.figure}.ts`]().then((figure) => mountFigure(canvas, figure));
+  }
+</script>
+
+<style>
+  .panel {
+    aspect-ratio: var(--figure-ratio);
+    background: var(--dark-panel-bg);
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  figcaption {
+    margin-top: var(--space-4);
+    font-family: var(--font-label);
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-label);
+    line-height: var(--leading-normal);
+  }
+</style>

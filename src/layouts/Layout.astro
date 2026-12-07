@@ -9,14 +9,21 @@ interface Props {
   description?: string;
   /** Project slug: turns on the project colours. */
   project?: string;
+  /** Background of the page. Light if not set, the project colour if `project` is set. */
+  surface?: 'dark' | 'project';
 }
 
-const { title, description = 'Data analysis projects by Booki Choi.', project } = Astro.props;
+const {
+  title,
+  description = 'Data analysis projects by Booki Choi.',
+  project,
+  surface = project && 'project',
+} = Astro.props;
 const base = import.meta.env.BASE_URL;
 ---
 
 <!doctype html>
-<html lang="en" data-project={project} data-surface={project && 'project'}>
+<html lang="en" data-project={project} data-surface={surface}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

@@ -30,6 +30,10 @@ Exists now:
 - `src/content.config.ts`, `src/content/projects/<slug>.mdx`: the projects collection (placeholder text and categories so far)
 - `src/assets/cards/`: one card PNG per project, referenced from `card` in the frontmatter
 - `src/components/Cursor.astro`: custom cursor. Text and links opt in to the three-colour effect with `data-cursor-target`.
+- `src/components/Figure.astro`: canvas figure with panel and caption: `<Figure name="demo" caption="Fig. 01 …" />`
+- `src/lib/canvas/`: shared canvas runtime: `figure.ts` (what a figure defines), `runtime.ts` (loop, visibility, size), `easing.ts`
+- `src/figures/`: one file per figure, found by file name, no registration. `demo.ts` is an example, not site content.
+- `src/pages/dev/[page].astro`: `/dev/figures` shows every figure in every project colour. Dev server only; not in the build.
 - `src/lib/ink-mask.ts`: hit test between the cursor dot and the actual letter shapes
 - `src/styles/tokens.css`: the tokens the site uses, and the source of truth. Copied from `docs/design/tokens.css`, which stays as the original draft.
 - `src/styles/global.css`: base styles and the shared `.label` class
@@ -37,11 +41,6 @@ Exists now:
 - `docs/design/`: `design.md` (spec), `tokens.css` (token draft), `animation-reference.md`, and the stills in `design-stills/` and `animation-reference-stills/`
 - `.github/workflows/deploy.yml`: GitHub Pages deploy
 - `astro.config.mjs`, `tsconfig.json`, `package.json`, `AGENTS.md`
-
-Planned, create when first needed:
-
-- `src/lib/canvas/`: shared canvas runtime
-- `src/figures/`: one file per figure
 
 ## Working agreement
 
@@ -144,17 +143,20 @@ Goal: **a new figure is one file.** The shared runtime handles everything that i
 
 Shared runtime (`src/lib/canvas/`) handles:
 - One `requestAnimationFrame` loop shared by all figures on the page; time-based (`dt`), never frame-count based.
-- DPR scaling and resize (`ResizeObserver`), redraw on resize.
-- In-view trigger (`IntersectionObserver`, start at ≥40% visible). Pause when offscreen or when the tab is hidden. Replay from the start on re-entry.
+- DPR scaling (at most 2) and resize (`ResizeObserver`), redraw on resize without restarting.
+- In-view trigger (`IntersectionObserver`, start at ≥40% visible). Stop when fully offscreen and replay from the start on re-entry. Pause when the tab is hidden and resume from the same moment.
 - `prefers-reduced-motion`: draw the final settled state once, no loop.
 - Phase timeline: `enter → build → event → settle → idle`. Build and event run once per entry; idle is a cheap, low-amplitude loop.
 - Easing helpers: easeOutCubic (enter/draw), easeInOutCubic (state moves), linear (drift). Stagger 30–60 ms. No overshoot or bounce.
 - Reading colour tokens from CSS variables.
 
 A figure file (`src/figures/<name>.ts`) only defines:
-- its phases and durations,
-- `setup(ctx, size, data)` and `draw(ctx, t, phase)` (or the equivalent the runtime defines),
-- an `ariaLabel` describing what the figure shows.
+- `durations`: ms for each phase,
+- `setup({ width, height, compact, random })`: returns the positions; runs again on resize,
+- `draw(ctx, state, { progress, elapsed, idle, colors })`: one frame, from its arguments only (no memory of earlier frames),
+- `ariaLabel`: what the figure shows.
+
+It is the default export, wrapped in `defineFigure`. HUD readouts are not in the runtime yet; add them with the first figure that needs one.
 
 Visual vocabulary (from `docs/design/animation-reference.md`): small dots (2–4px), 1px lines, dashed lines for pending, small uppercase labels. Monochrome ink + **one accent per figure**, used for meaning only (default: the project accent). Glow only on accent elements, sparingly.
 
@@ -170,7 +172,6 @@ Short and factual. No hype, no buzzwords, no exclamation marks. Numbers over adj
 
 ## Assumed (confirm before relying on)
 
-- Directory names (`src/lib/canvas/`, `src/figures/`) are proposals.
 - Stack breakpoint 1024px is a proposal.
 - Figure accent defaults to the project accent.
 - The font for small labels inside figures (the reference uses monospace) is not decided; default to ES Allianz via `--font-label`.
