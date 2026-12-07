@@ -1,0 +1,7 @@
+Raised in South Korea, Booki grew up on the other side of the screen: running private game servers as a kid, then the Minecraft server an entire class played on, its rules rewritten by hand in config files. A degree in information security followed, along with a slow realization that building things was more interesting than breaking into them.
+
+Before graduating, he joined a seven-person startup still in its first year. Within months the frontend was his alone, from the code and the deploys to the calls from store owners asking why a widget was slow. Those calls shaped the work. A Chrome extension pulled in Instagram reviews the backend could not reach. A rebuilt widget loaded in a fraction of the time, and the complaints stopped. One bug was solved in a dream, typed into a phone at dawn, and shipped that morning.
+
+The company's first AI coding tools came in through his recommendation. They worked well enough to change his plans. Writing code was about to get cheap; knowing which question to ask was not. At the end of 2025 he left, and in early 2026 moved to Vancouver to study data analytics.
+
+The work now starts with a business question and ends with a recommendation, with a team of AI agents in between that research, analyze, check one another and argue back. The questions, the reading of every plan, and the final call remain his. When the data shows nothing, that is the finding.

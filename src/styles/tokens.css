@@ -58,10 +58,11 @@
   --cursor-hover-color: #000000;   /* dot while over interactive text */
   --cursor-hover-text: #ff3e21;    /* whole hovered text */
   --cursor-overlap-color: #00c1de; /* part of text under the black dot */
+  --cursor-text-overlap-color: var(--color-white); /* part of the about text under the black dot */
   --cursor-title-color: var(--color-white); /* dot while touching the detail hero title */
   --cursor-size: 1.5625rem;        /* 25px */
   --cursor-hover-scale: 1;         /* dot keeps its size on hover (Figma shows same size) */
-  /* Cursor colour per surface: light pages + project list = --cursor-color,
+  /* Cursor colour per surface: landing + project list = --cursor-color, about = black,
      detail hero = --project-fg, detail sections = --project-accent. */
 
   /* ---------- Project list carousel ---------- */
@@ -106,17 +107,19 @@
   --text-display-xl: min(13.75vw, 16.5rem);          /* 263 -> 264: detail hero title, no minimum (owner) */
   --text-hero-index: min(5.2083vw, 6.25rem);         /* 100: detail hero index, no minimum (owner) */
   --text-display-l: clamp(5.5rem, 12.5vw, 15rem);    /* 238.78 -> 240: landing "Booki" */
-  --text-h1: clamp(3rem, 5.2083vw, 6.25rem);         /* 100: about body */
+  --text-h1: min(5.2083vw, 6.25rem);                 /* 100: about body, no minimum (owner) */
   --text-h2: clamp(2rem, 2.6042vw, 3.125rem);        /* 50: section number + title */
   --text-body: clamp(1.125rem, 1.25vw, 1.5rem);      /* 23 -> 24: section body */
   --text-label: 0.75rem;                             /* 12: nav / category / READ */
 
   --tracking-display: -0.06em;       /* 15.78/263, 6/100, 3/50, 1.38/23 */
+  --tracking-about: -0.03em;         /* owner; Figma has -0.06em */
   --tracking-display-caps: -0.08em;  /* 21.04/263, two-line uppercase title */
   --tracking-hero: -0.04em;          /* 9.55/238.78, "Booki" */
   --tracking-label: 0.02em;          /* 0.24/12 */
 
   --leading-display-tight: 0.79;     /* 208/263 */
+  --leading-about: 1.07;             /* 107/100 */
   --leading-tight: 1.1;              /* 25/23 */
   --leading-normal: 1.2;
 
@@ -135,7 +138,9 @@
 
   /* ---------- Layout ---------- */
   --page-inset: var(--space-7);  /* 48px both sides (Figma left 50 / right ~33 was rough; symmetric by owner) */
-  --hero-inset: min(2.5vw, var(--page-inset)); /* 48 at 1920: detail hero, shrinks with its text */
+  --page-inset-fluid: min(2.5vw, var(--page-inset)); /* 48 at 1920: detail hero and about, shrinks with the text */
+  --about-top: min(15.73vw, 18.875rem);  /* 302: top of the window to the capitals of the first line */
+  --about-measure: 12.8em;       /* 1280 at 100px text: from the line breaks in Figma 659 */
   --chrome-inset: var(--space-5);/* 24px both sides: logo triangle + top-right nav label */
   --logo-size: 1.6875rem;        /* 27px triangle */
   --section-text-col: 30.375rem; /* 486px */

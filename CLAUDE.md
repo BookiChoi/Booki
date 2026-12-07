@@ -23,6 +23,7 @@ Exists now:
 - `src/layouts/Layout.astro`: shared page shell (head, global styles, header, cursor)
 - `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`
 - `src/components/LandingHero.astro`: "Booki"
+- `src/pages/about.astro`: About page. The copy is in `src/content/about.md` (final; paragraphs separated by an empty line). Edit the text only there.
 - `src/pages/projects/[slug].astro`: project detail page, one per collection entry (hero only so far; the MDX body is not rendered yet)
 - `src/components/ProjectHero.astro`: detail hero: index, title, category
 - `src/components/ProjectList.astro`: project card carousel, and the white → black switch
@@ -83,7 +84,7 @@ Planned, create when first needed:
 | Route | Content | Theme |
 |---|---|---|
 | `/` | Landing hero ("Booki", white), then the project list on scroll: tilted project cards in a horizontal carousel on black | light → dark list |
-| `/about` | About text (copy not written yet) | light |
+| `/about` | About text from `src/content/about.md`, 100px, left aligned. Normal scroll, no animation | light |
 | `/projects/[slug]` | Hero: full-screen solid colour + big title, index `01` left, category `( BUSINESS )` right, colours differ per project. Then sections on black: text left, Canvas figure right | per-project hero, then **dark** |
 | `/skills` | On hold. Do not build until I say so. | — |
 
@@ -110,12 +111,13 @@ Planned, create when first needed:
 
 Spec: `docs/design/design.md` §5. Use token names, not hex values.
 
-- Dot: 25px. Colour by screen: landing, About, project list `--cursor-color` (#FF0000); detail hero `--project-fg`; detail sections (black) `--project-accent`.
+- Dot: 25px. Colour by screen: landing, project list `--cursor-color` (#FF0000); About #000000 (`about.astro` overrides `--cursor-color`); detail hero `--project-fg`; detail sections (black) `--project-accent`.
 - Large display text ("Booki"): on hover the dot turns #000000, the whole text turns #FF3E21, and only the part under the dot shows #00C1DE. Implement the overlap with a cyan copy of the text on top, clipped by `clip-path: circle()` at the cursor position (`mix-blend-mode` can't produce exact colours). On the detail hero title (`data-cursor-target="title"`): the dot turns `--cursor-title-color` (#FFFFFF), the part of the title under it shows `--project-bg`, and the rest stays `--project-fg`. Elsewhere on the hero the dot is `--project-fg`.
 - Hover starts when the dot circle overlaps the actual ink of a letter (or the `▲`), not its box. Then the whole text changes.
 - `▲` and `( ABOUT )` on light pages: same three-colour effect as the large text, dot still 25px. The dot sits above the header so it is not blended.
 - `▲` and `( ABOUT )` on black pages: the dot keeps its colour, the part of the text under it turns #000000, and the rest takes the hover colour (#FF3E21 on the project list, `--project-accent` on detail pages). Set by the `data-surface="dark"` tokens.
 - `▲` and `( ABOUT )` on the detail hero: dot and text are both `--project-fg`; only the part of the text under the dot turns `--project-bg`.
+- About text: same ink hit test. The dot stays #000000 and the part of the text under it turns `--cursor-text-overlap-color` (#FFFFFF); the rest keeps its colour. A target can override `--cursor-hover-text` and `--cursor-overlap-color` in its own styles.
 - Other small labels (`( READ )`, category labels): only the text colour changes on hover (`--project-accent` on black pages).
 - Project list cards: no cursor effect; the card reacts instead.
 - `cursor: none` + one `position: fixed` element moved with `transform` in rAF. Disable on touch devices (`pointer: coarse`).
@@ -125,6 +127,7 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 - No mobile design. Desktop layout is the reference; keep it fluid with the `vw`/`clamp()` type tokens.
 - Below the stack breakpoint (proposed 1024px, `src/styles/tokens.css`), the detail page stacks **text above figure**, figure full width. Reduce particle counts in figures by about half there.
 - Detail hero: title, index and side insets scale with the window at the 1920 ratio, with no minimum size. The 12px category label does not scale; below 1024px it moves from the right edge to below the title, centred.
+- About: text size, side insets and top distance scale with the window at the 1920 ratio, with no minimum size.
 - Other pages: keep the same layout, just scaled. Ask me before inventing a mobile-specific layout.
 
 ## Project detail page

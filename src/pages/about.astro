@@ -1,0 +1,47 @@
+---
+import { Content } from '../content/about.md';
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="About">
+  <article>
+    <h1 class="visually-hidden">About</h1>
+    <div class="copy" data-cursor-target>
+      <Content />
+    </div>
+  </article>
+</Layout>
+
+<style>
+  article {
+    padding: var(--about-top) var(--page-inset-fluid) var(--space-11);
+  }
+
+  .copy {
+    /* The dot turns black and the text under it white. The rest of the text keeps its colour. */
+    --cursor-hover-text: var(--fg);
+    --cursor-overlap-color: var(--cursor-text-overlap-color);
+    max-width: var(--about-measure);
+    font-size: var(--text-h1);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-about);
+    line-height: var(--leading-about);
+  }
+
+  /* --about-top is the distance to the capitals of the first line, not to its line box. */
+  .copy :global(p:first-child) {
+    text-box: trim-start cap alphabetic;
+  }
+
+  /* One empty line between paragraphs. */
+  .copy :global(p + p) {
+    margin-top: 1lh;
+  }
+</style>
+
+<style is:global>
+  /* This page only: the dot is black, not red. */
+  body {
+    --cursor-color: var(--color-black);
+  }
+</style>
