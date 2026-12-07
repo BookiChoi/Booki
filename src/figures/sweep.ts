@@ -3,10 +3,10 @@ import { clamp01, easeOutCubic, lerp } from '../lib/canvas/easing';
 import { defineFigure } from '../lib/canvas/figure';
 
 /*
- * Fig. 05 of Yellow Cap. Main verb: sweep. A scan line crosses twelve months. In each month it
- * passes, two lines grow from the weekday share of late-night rides up to the weekend share: one
- * for yellow cabs, one for Uber / Lyft. Every month has the gap. The lines hold, fade from the
- * left, and the scan starts again.
+ * Fig. 05 of Yellow Cap. Main verb: sweep. Twelve months; in each, two lines run from the weekday
+ * share of late-night rides up to the weekend share: one for yellow cabs, one for Uber / Lyft.
+ * Every month has the gap. A scan line keeps crossing the months; the month under it is bright
+ * and its shares stand in the legend.
  */
 
 const MONTH_NAMES = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ');
@@ -18,6 +18,9 @@ const MONTHS = LATE_NIGHT_SHARE.map(({ month, yellowCab, apps }) => ({
     [yellowCab.weekday, yellowCab.weekend],
     [apps.weekday, apps.weekend],
   ],
+  // The same, as they stand in the legend while the scan line is on the month.
+  values: [yellowCab, apps].map(({ weekday, weekend }) => `${weekday.toFixed(1)}% → ${weekend.toFixed(1)}%`),
+  title: `${MONTH_NAMES[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`,
 }));
 const COUNT = MONTHS.length;
 const FLEETS = 2;
@@ -39,21 +42,18 @@ const COUNTS = Array.from(
   (_, n) => `${String(n).padStart(2, '0')} / ${COUNT}`,
 );
 const KEYS = ['MONTHS', 'CAB GAP', 'UBER / LYFT GAP', 'LATE NIGHT'];
+const MONTH_KEY = 'MONTH'; // while the scan line runs: the month it is on
 const LATE_NIGHT = '10 PM – 5 AM';
 const LEGEND = ['YELLOW CAB', 'UBER / LYFT']; // which line is which, right of the readout
 const APP_ALPHA = 0.8;
 
-// One round, s.
+const GROW_STEP = 0.1; // s, the lines grow one month after the other: all there within 2 s
+const GROW = 0.5; // a line, from its weekday dot to its weekend dot
+const DRAWN = GROW_STEP * (COUNT - 1) + GROW;
 const PER_MONTH = 1; // the scan line, from one month to the next
 const SCAN = COUNT * PER_MONTH;
-const GROW = 0.5; // a line, from its weekday dot to its weekend dot
-const HOLD = 3;
-const FADE_STEP = 0.11; // the lines fade one month after the other, from the left
-const FADE = 0.5; // one month
-const REST = 0.7;
-const FADE_AT = SCAN + GROW + HOLD;
-const ROUND = FADE_AT + FADE_STEP * (COUNT - 1) + FADE + REST;
 const SCAN_FADE = 0.5; // s, the scan line comes and goes at the edges
+const AWAY = 0.6; // a month the scan line is not on
 
 const ROOMY = 14; // text sizes; height of a plot with room for notes
 const DOT = 3; // px, radius
@@ -90,6 +90,8 @@ export default defineFigure({
 
     const keyWidth = Math.max(...KEYS.map((key) => measure.measureText(key).width)) + space5;
     const legendLine = space2 * 2; // px, length of the line of a legend entry
+    const legendName = Math.max(...LEGEND.map((name) => measure.measureText(name).width));
+    const legendValue = Math.max(...MONTHS.flatMap(({ values }) => values.map((text) => measure.measureText(text).width)));
     const top = Math.round(textSize * 4 + space2 * 3 + space5) + 0.5; // 30%, below the readout
     const base = Math.round(height - textSize * 2 - space2 * 2 - space1) + 0.5; // 10%; months below
     const y = (share: number) => lerp(base, top, (share - LOW) / (HIGH - LOW));
@@ -123,8 +125,13 @@ export default defineFigure({
       // values of the readout are short.
       legendX: Math.min(
         keyWidth + measure.measureText(LATE_NIGHT).width + space5 * 2,
-        width - legendLine - space2 - Math.max(...LEGEND.map((name) => measure.measureText(name).width)),
+        width - legendLine - space2 - legendName - space5 - legendValue,
       ),
+      legendValueX:
+        Math.min(
+          keyWidth + measure.measureText(LATE_NIGHT).width + space5 * 2,
+          width - legendLine - space2 - legendName - space5 - legendValue,
+        ) + legendLine + space2 + legendName + space5,
       legendLine,
       // A low plot has no room for the notes, and only for the labels of its two ends.
       roomy: base - top > textSize * ROOMY,
@@ -138,10 +145,13 @@ export default defineFigure({
     const { textSize, tracking, space1, space2, roomy } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: all twelve months
-    const time = still ? SCAN + GROW : idle % ROUND;
-    // Months the scan line has reached; the readout shows the last of them.
-    const reached = Math.min(Math.floor(time / PER_MONTH + 0.5), COUNT);
-    const breath = time > SCAN + GROW && !still ? Math.sin((time - SCAN - GROW) * 2.4) * 0.5 : 0;
+    const time = still ? DRAWN : idle;
+    // The scan line: pass after pass, once the lines are there. `scan` is in months.
+    const scanning = !still && idle >= DRAWN;
+    const scanTime = scanning ? (idle - DRAWN) % SCAN : 0;
+    const scan = scanTime / PER_MONTH;
+    const current = scanning ? Math.min(Math.floor(scan), COUNT - 1) : -1; // the month it is on
+    const breath = still ? 0 : Math.sin(idle * 2.4) * 0.5;
     ctx.font = state.font;
     ctx.letterSpacing = `${tracking}px`;
     ctx.lineWidth = 1;
@@ -170,7 +180,7 @@ export default defineFigure({
     const monthY = base + space2 + textSize * 0.72;
     for (let i = 0; i < COUNT; i++) {
       const x = left + (i + 0.5) * column + tracking / 2;
-      const isCurrent = i === reached - 1;
+      const isCurrent = i === current;
       ctx.fillStyle = isCurrent ? colors.ink : colors.dim;
       ctx.globalAlpha = shown;
       ctx.fillText(MONTHS[i].name, x, monthY);
@@ -183,20 +193,20 @@ export default defineFigure({
     ctx.textAlign = 'left';
 
     // The scan line: steady, soft at both ends of its way.
-    if (!still && time < SCAN) {
+    if (scanning) {
       ctx.fillStyle = colors.ink;
       ctx.globalAlpha =
-        shown * 0.35 * clamp01(time / SCAN_FADE) * clamp01((SCAN - time) / SCAN_FADE);
-      ctx.fillRect(Math.round(left + (time / SCAN) * (width - left)), top, 1, base - top);
+        shown * 0.35 * clamp01(scanTime / SCAN_FADE) * clamp01((SCAN - scanTime) / SCAN_FADE);
+      ctx.fillRect(Math.round(left + (scanTime / SCAN) * (width - left)), top, 1, base - top);
     }
 
     // Per month, two lines from the weekday dot (open) up to the weekend dot (filled).
     for (let i = 0; i < COUNT; i++) {
-      const since = time - (i + 0.5) * PER_MONTH; // s since the scan line reached the month
+      const since = time - i * GROW_STEP; // s since the lines of the month started
       if (since <= 0) break;
       const grown = easeOutCubic(clamp01(since / GROW));
-      const kept = 1 - clamp01((time - FADE_AT - i * FADE_STEP) / FADE);
-      if (kept === 0) continue;
+      // Bright under the scan line, a little dimmer away from it.
+      const kept = scanning ? lerp(AWAY, 1, clamp01(1.2 - Math.abs(scan - i - 0.5))) : 1;
       const appear = clamp01(since / (GROW / 2));
 
       for (let fleet = 0; fleet < FLEETS; fleet++) {
@@ -250,6 +260,10 @@ export default defineFigure({
       ctx.fillStyle = colors.dim;
       ctx.globalAlpha = shown;
       ctx.fillText(LEGEND[fleet], state.legendX + state.legendLine + space2, lineY);
+      if (current >= 0) {
+        ctx.fillStyle = colors.ink;
+        ctx.fillText(MONTHS[current].values[fleet], state.legendValueX, lineY);
+      }
     }
 
     // Readout: dim key, bright value.
@@ -257,10 +271,16 @@ export default defineFigure({
     for (let line = 0; line < KEYS.length; line++) {
       const lineY = textSize + line * (textSize + space2);
       ctx.fillStyle = colors.dim;
-      ctx.fillText(KEYS[line], 0, lineY);
+      ctx.fillText(line === 0 && current >= 0 ? MONTH_KEY : KEYS[line], 0, lineY);
       ctx.fillStyle = colors.ink;
       ctx.fillText(
-        line === 0 ? COUNTS[reached] : line === 3 ? LATE_NIGHT : GAPS[line - 1],
+        line === 0
+          ? current >= 0
+            ? MONTHS[current].title
+            : COUNTS[COUNT]
+          : line === 3
+            ? LATE_NIGHT
+            : GAPS[line - 1],
         state.keyWidth,
         lineY,
       );

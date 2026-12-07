@@ -44,10 +44,10 @@ const ROW_SPLIT = 0.6; // share of the height for the yellow cab row
 const BAR = 0.5; // a bar, as a share of the height of its row, at most
 
 // One round, s.
-const BEFORE = 1.5; // the bars of 2024
+const BEFORE = 2; // the bars of 2024
 const STRETCH = 1.5; // to 2026
 const NOTES = 0.8; // the brackets draw on
-const HOLD = 3;
+const HOLD = 1.2; // with the brackets: 2 s on 2026
 const BACK = 1.5; // to 2024, while the brackets fade
 const BACK_AT = BEFORE + STRETCH + NOTES + HOLD;
 const ROUND = BACK_AT + BACK;

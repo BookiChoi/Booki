@@ -1,13 +1,13 @@
 import { AIRPORT_TOP_FIVE, APPS, YELLOW_CAB } from '../data/yellow-cap';
-import { clamp01, easeInOutCubic, easeOutCubic, lerp } from '../lib/canvas/easing';
+import { clamp01, easeOutCubic, lerp } from '../lib/canvas/easing';
 import { defineFigure } from '../lib/canvas/figure';
 import { drawGridLine } from '../lib/canvas/grid';
 
 /*
- * Fig. 04 of Yellow Cap. Main verb: tension. Four strings hang slack on a zero line, the usual
- * top-five share of each fleet. One at a time they are pulled taut along their track to how much
- * more (right) or less (left) airport rides bunch up. Uber / Lyft pull right, yellow cabs left.
- * Then all go slack and it starts again.
+ * Fig. 04 of Yellow Cap. Main verb: tension. Four strings on a zero line, the usual top-five
+ * share of each fleet, are pulled taut along their track to how much more (right) or less (left)
+ * airport rides bunch up. Uber / Lyft pull right, yellow cabs left. They stay taut; one at a
+ * time they are plucked and ring for a moment.
  */
 
 const FLEET_NAMES = { [APPS]: 'UBER / LYFT', [YELLOW_CAB]: 'YELLOW CAB' };
@@ -51,14 +51,12 @@ const TRACK_ALPHA = 0.15;
 const TRACK_TICK_ALPHA = 0.3;
 const AXIS_ALPHA = 0.4;
 
-// One round, s.
-const REST = 1.2; // all slack
-const NEXT = 1.5; // from one pull to the next
-const SETTLE = 1.2; // the last pull, before the hold
-const HOLD = 3;
-const RELEASE = 1.2; // all go slack together
-const RELEASE_AT = REST + NEXT * (ROWS.length - 1) + SETTLE + HOLD;
-const ROUND = RELEASE_AT + RELEASE;
+const NEXT = 0.25; // s, from one pull to the next: all taut within 2 s
+const PLUCK_AT = 2; // s, the first pluck
+const PLUCK_EVERY = 1.5; // s, from one string to the next
+const PLUCKS = ROWS.length * PLUCK_EVERY; // s, until a string is plucked again
+const PLUCK = 2.5; // px
+const PLUCK_FADE = 3; // per s
 
 // A pull is a damped spring: fast, a small overshoot, then it settles.
 const DAMPING = 8; // per s
@@ -183,8 +181,7 @@ export default defineFigure({
     const { textSize, tracking, space1, space2 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: all taut
-    const time = idle % ROUND;
-    const released = still ? 0 : easeInOutCubic(clamp01((time - RELEASE_AT) / RELEASE));
+    const released = 0;
     ctx.font = state.font;
     ctx.letterSpacing = `${tracking}px`;
     ctx.lineCap = 'butt';
@@ -226,7 +223,10 @@ export default defineFigure({
       const direction = Math.sign(difference);
 
       // How far the string is pulled: 0 slack, 1 at its value, a little over 1 in the overshoot.
-      const since = time - REST - row * NEXT; // s since its pull started
+      const since = idle - row * NEXT; // s since its pull started
+      // s since it was last plucked; negative before its first pluck
+      const first = idle - PLUCK_AT - row * PLUCK_EVERY;
+      const plucked = first < 0 ? -1 : first % PLUCKS;
       const spring = still
         ? 1
         : since > 0
@@ -234,10 +234,10 @@ export default defineFigure({
           : 0;
       const pull = spring * (1 - released);
       const slack = clamp01(1 - pull);
-      const ring =
-        since > 0 && !still
-          ? RING * Math.exp(-RING_FADE * since) * Math.sin(RING_SPEED * since) * clamp01(pull)
-          : 0;
+      const ring = still
+        ? 0
+        : (since > 0 ? RING * Math.exp(-RING_FADE * since) * Math.sin(RING_SPEED * since) * clamp01(pull) : 0) +
+          (plucked >= 0 ? PLUCK * Math.exp(-PLUCK_FADE * plucked) * Math.sin(RING_SPEED * plucked) : 0);
       const knotX = zeroX + difference * unit * pull;
       const reach = knotX - zeroX;
 

@@ -14,7 +14,7 @@ import { drawGridLine } from '../lib/canvas/grid';
  * Fig. 03 of Yellow Cap. Main verb: draw-on, with a rider. Two curves of cumulative pickup share
  * by zone rank draw on together, each led by a rider. The yellow cab curve shoots up; the
  * Uber / Lyft curve climbs slowly, and the space between them fills with hatching. The drawing
- * holds, erases from the left, and starts again.
+ * stays; the two riders keep going along their curves, pass after pass.
  */
 
 const TABLE = CUMULATIVE_SHARE; // straight lines between its rows, nothing in between
@@ -75,13 +75,9 @@ const GUIDE_ALPHA = 0.15;
 const DROP_ALPHA = 0.3;
 const HATCH_ALPHA = 0.08;
 
-// One round, s: draw, hold, erase from the left, a short rest.
-const DRAW = 12; // steady across the plot, so slow through the first ranks and fast after them
-const HOLD = 3;
-const ERASE = 2;
-const REST = 0.6;
-const ROUND = DRAW + HOLD + ERASE + REST;
-const RIDER_FADE = 0.4; // s, the riders leave as the curves arrive
+const DRAW = 1.8; // s, the curves draw on once; then they stay
+const PASS = 8; // s, a rider from rank 1 to the last: steady across the plot
+const RIDER_FADE = 0.4; // s, a rider at both ends of its pass
 
 const DOT = 3; // px, radius
 
@@ -305,19 +301,22 @@ export default defineFigure({
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: the finished drawing
 
-    // Where this round is: the curves run from rank `from` to rank `to`.
-    const time = still ? DRAW : idle % ROUND;
-    const drawing = !still && time < DRAW;
-    const toPlace = drawing ? time / DRAW : 1;
+    // The curves run from rank 1 to rank `to`: all the way after the first moments.
+    const drawing = !still && idle < DRAW;
+    const toPlace = drawing ? easeInOutCubic(idle / DRAW) : 1;
     const to = rankAt(toPlace);
-    const fromPlace = easeInOutCubic(clamp01((time - DRAW - HOLD) / ERASE));
-    const from = rankAt(fromPlace);
-    const fromX = left + fromPlace * plotWidth;
+    const from = FIRST;
+    const fromX = left;
     const toX = left + toPlace * plotWidth;
-    const notes = 1 - clamp01(fromPlace * 4); // labels leave first
-    const riders = drawing ? clamp01((DRAW - time) / RIDER_FADE) : 0;
-    // Held: the riders are gone, the dots of the notes breathe.
-    const breath = !drawing && !still ? Math.sin((time - DRAW) * 2.4) * 0.5 : 0;
+    const notes = 1;
+    // The riders: pass after pass, from rank 1 to the last. Only they fade, at both ends.
+    const passed = (Math.max(idle - DRAW, 0) % PASS) / PASS;
+    const riders =
+      still || drawing ? 0 : clamp01((passed * PASS) / RIDER_FADE) * clamp01(((1 - passed) * PASS) / RIDER_FADE);
+    const riderX = left + passed * plotWidth;
+    const riderRank = rankAt(passed);
+    // The dots of the notes breathe.
+    const breath = still ? 0 : Math.sin(idle * 2.4) * 0.5;
 
     // Grid: a faint line at every rank label and every 10%, fading toward the edges.
     ctx.save();
@@ -436,12 +435,13 @@ export default defineFigure({
         ctx.lineTo(toX, endY);
         ctx.stroke();
 
-        // The rider: a dot on the leading edge and a short tick through it.
+        // The rider: a dot on the curve and a short tick through it.
         if (riders) {
+          const riderY = state.y(shareAt(riderRank, column));
           ctx.globalAlpha = riders;
-          ctx.fillRect(Math.round(toX), endY - space3, 1, space3 * 2);
+          ctx.fillRect(Math.round(riderX), riderY - space3, 1, space3 * 2);
           ctx.beginPath();
-          ctx.arc(toX, endY, DOT, 0, Math.PI * 2);
+          ctx.arc(riderX, riderY, DOT + 1, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -505,13 +505,14 @@ export default defineFigure({
       }
     }
 
-    // Readout: dim key, bright value. While drawing it shows the last row of the table that the
-    // riders have passed, and holds it until the next: only numbers that are in the data. Once
-    // drawn it shows the top five, the number of the section.
+    // Readout: dim key, bright value. It follows the yellow cab rider: the last row of the table
+    // that the rider has passed, held until the next, so only numbers that are in the data. In
+    // the still it shows the top five, the number of the section.
     let row = TOP_FIVE_ROW;
-    if (drawing) {
+    if (!still) {
+      const at = drawing ? to : riderRank;
       row = 1;
-      while (row < TABLE.length - 1 && TABLE[row + 1][0] <= to) row++;
+      while (row < TABLE.length - 1 && TABLE[row + 1][0] <= at) row++;
     }
     if (row !== readout.row) {
       readout.row = row;

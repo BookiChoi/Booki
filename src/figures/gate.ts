@@ -3,15 +3,15 @@ import { clamp01, easeInOutCubic, easeOutCubic, lerp } from '../lib/canvas/easin
 import { defineFigure } from '../lib/canvas/figure';
 
 /*
- * Fig. 07 of Yellow Cap. Main verb: gate. Checks wait in a queue, pass the checker one after the
- * other, and each settles into its cell of a grid: 775 cells, column by column. None drops into
- * the bracket under the gate. The full grid holds, fades from the left, and the queue fills again.
+ * Fig. 07 of Yellow Cap. Main verb: gate. Checks pass the checker and each settles into its cell
+ * of a grid: 775 cells, column by column. None drops into the bracket under the gate. The full
+ * grid stays. The checker's line keeps going over it, column by column, and a queue keeps
+ * walking into the gate; the count stays at 775.
  */
 
 const CHECKS = VALIDATION.checks;
 const COLUMNS = 31;
 const ROWS = CHECKS / COLUMNS; // 25: the grid has exactly one cell per check
-const BATCH = 8; // checks that one dot of the queue stands for
 const QUEUE = 30; // dots of the queue on screen, at most
 
 const pad = (count: number) => String(count).padStart(3, '0');
@@ -27,18 +27,13 @@ const READOUT = [
 ];
 const ALL_PASSED = 'ALL PASSED';
 
-// One round, s.
-const LEAD = 2.5; // the queue walks up to the gate
-const FILL = 8; // all checks pass
+const FILL = 1.5; // s, all checks pass: the grid is full within 2 s
 const FLY = 0.45; // a check, from the gate to its cell
-const HOLD = 3;
-const ROUND = LEAD + FILL + FLY + HOLD;
 const RATE = CHECKS / FILL; // checks per s
-const QUEUE_RATE = RATE / BATCH; // dots of the queue per s
 const LIT = 0.25; // share of its flight for which a check keeps the accent
-// The grid of the round before fades while the queue walks up: column by column, from the left.
-const FADE_STEP = 0.03; // s, from one column to the next
-const FADE = 0.4; // s, one column
+// After that: the checker's line on the grid, and the queue. For the eye only.
+const PER_COLUMN = 0.25; // s, the line on one column
+const WALK = 2; // dots of the queue per s
 
 const PASSED_ALPHA = 0.7;
 const QUEUE_ALPHA = 0.5;
@@ -134,8 +129,7 @@ export default defineFigure({
     const { textSize, tracking, space1, space2, cap } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: the full grid
-    const time = still ? ROUND : idle % ROUND;
-    const since = time - LEAD; // s since the first check passed the gate
+    const since = idle; // s since the first check passed the gate
     const passed = still ? CHECKS : Math.min(Math.max(Math.floor(since * RATE) + 1, 0), CHECKS);
     const settled = still
       ? CHECKS
@@ -163,7 +157,7 @@ export default defineFigure({
     ctx.fillText('CHECKER', gateX + tracking / 2, lineY - opening - post - space2);
     ctx.textAlign = 'left';
     // The scan line in the opening: accent, with a soft halo. It flickers while checks pass.
-    const busy = !still && since > 0 && passed < CHECKS;
+    const busy = !still && passed < CHECKS;
     ctx.fillStyle = colors.accent;
     ctx.globalAlpha = shown * 0.18;
     ctx.fillRect(gateX - 2.5, lineY - opening, 5, opening * 2);
@@ -190,34 +184,17 @@ export default defineFigure({
     ctx.fillStyle = colors.dim;
     ctx.fillText(READOUT[1][0], state.labelX, bracketTop + bracketHeight + space2 + cap);
 
-    // The queue: each dot stands for a few checks. The one in the gate takes the accent.
+    // The queue: it keeps walking into the gate. The dot in the gate takes the accent.
     if (!still) {
-      const first = Math.max(Math.ceil(since * QUEUE_RATE - 0.5), 0);
-      const last = Math.min(first + QUEUE, Math.ceil(CHECKS / BATCH) - 1);
-      for (let dot = first; dot <= last; dot++) {
-        const x = gateX - (dot - since * QUEUE_RATE) * spacing;
+      const walked = (idle * WALK) % 1; // of the way from one dot to the next
+      for (let dot = 0; dot <= QUEUE; dot++) {
+        const x = gateX - (dot - walked) * spacing;
         if (x < -radius) break;
         const inGate = x > gateX - spacing / 2;
         ctx.fillStyle = inGate ? colors.accent : colors.ink;
         ctx.globalAlpha = shown * (inGate ? 1 : QUEUE_ALPHA) * clamp01((x + radius) / spacing);
         ctx.beginPath();
         ctx.arc(x, lineY, radius, 0, TURN);
-        ctx.fill();
-      }
-    }
-
-    // The grid of the round before, fading column by column while the queue walks up.
-    if (!still && idle >= ROUND && time < FADE + FADE_STEP * COLUMNS) {
-      ctx.fillStyle = colors.ink;
-      for (let column = 0; column < COLUMNS; column++) {
-        const kept = 1 - clamp01((time - column * FADE_STEP) / FADE);
-        if (!kept) continue;
-        ctx.globalAlpha = shown * PASSED_ALPHA * kept;
-        ctx.beginPath();
-        for (let i = column * ROWS; i < (column + 1) * ROWS; i++) {
-          ctx.moveTo(cellX[i] + radius, cellY[i]);
-          ctx.arc(cellX[i], cellY[i], radius, 0, TURN);
-        }
         ctx.fill();
       }
     }
@@ -246,6 +223,23 @@ export default defineFigure({
         ctx.globalAlpha = shown * (1 - flown / LIT);
         ctx.fill();
       }
+    }
+
+    // The checker's line on the full grid: column by column. The cells under it flash.
+    if (!still && settled === CHECKS) {
+      const at = ((since - FILL - FLY) / PER_COLUMN) % COLUMNS;
+      const column = Math.floor(at);
+      const lit = 1 - (at - column);
+      ctx.fillStyle = colors.accent;
+      ctx.globalAlpha = shown * 0.85 * lit;
+      ctx.beginPath();
+      for (let i = column * ROWS; i < (column + 1) * ROWS; i++) {
+        ctx.moveTo(cellX[i] + radius, cellY[i]);
+        ctx.arc(cellX[i], cellY[i], radius, 0, TURN);
+      }
+      ctx.fill();
+      ctx.globalAlpha = shown * 0.5;
+      ctx.fillRect(Math.round(cellX[column * ROWS]), cellY[0] - radius * 2, 1, cellY[ROWS - 1] - cellY[0] + radius * 4);
     }
 
     // Readout: dim key, bright value. With the last check in its cell, the state word.
