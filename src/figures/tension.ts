@@ -7,7 +7,9 @@ import { drawGridLine } from '../lib/canvas/grid';
  * Fig. 04 of Yellow Cap. Main verb: tension. Four strings on a zero line, the usual top-five
  * share of each fleet, are pulled taut along their track to how much more (right) or less (left)
  * airport rides bunch up. Uber / Lyft pull right, yellow cabs left. They stay taut; one at a
- * time they are plucked and ring for a moment.
+ * time they are plucked and ring for a moment. The pointer plucks them too, like the strings of
+ * a guitar: a string follows it for a few px, and swings back to its place when let go. The
+ * ends of a string, its value, never move.
  */
 
 const FLEET_NAMES = { [APPS]: 'UBER / LYFT', [YELLOW_CAB]: 'YELLOW CAB' };
@@ -57,6 +59,11 @@ const PLUCK_EVERY = 1.5; // s, from one string to the next
 const PLUCKS = ROWS.length * PLUCK_EVERY; // s, until a string is plucked again
 const PLUCK = 2.5; // px
 const PLUCK_FADE = 3; // per s
+// The pointer on a string: it bends toward the pointer, and is a damped spring once let go.
+const REACH = 12; // px, how far the pointer takes a string
+const STIFFNESS = 1600; // per s²
+const FRICTION = 7; // per s
+const SUBSTEPS = 4; // of a frame, for the spring
 
 // A pull is a damped spring: fast, a small overshoot, then it settles.
 const DAMPING = 8; // per s
@@ -95,6 +102,7 @@ export default defineFigure({
     'Four strings pulled from a zero line, the usual top-five destination share of each fleet: 19.64% for yellow cabs, 7.17% for Uber and Lyft. Rides from the airports bunch up more than usual for Uber and Lyft: LaGuardia +8.55 points, JFK +4.54. For yellow cabs they bunch up less: LaGuardia −1.06 points, JFK −3.42.',
   // The readout, the tracks and the axis fade in. After that it runs in rounds, without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
+  pointer: true,
 
   setup({ width, height }) {
     const tokens = readTokens();
@@ -173,10 +181,13 @@ export default defineFigure({
       keyWidth: widest(READOUT.map(([key]) => key)) + space5,
       sag: Math.min(space5, ROW_GAP * plot * 0.25), // how far a slack string hangs
       values: ROWS.map(() => ({ hundredths: NaN, text: '' })),
+      // What the pointer has done to each string: how far it is bent (px, down is positive),
+      // where, and how fast it moves. The only memory from frame to frame.
+      strings: ROWS.map(() => ({ bend: 0, speed: 0, at: 0, held: false, over: false, side: 0 })),
     };
   },
 
-  draw(ctx, state, { progress, idle, still, colors }) {
+  draw(ctx, state, { progress, idle, still, colors, step, pointer }) {
     const { width, cap, left, right, unit, zeroX, usualY, axisY, rowY, ticks, sag, values } = state;
     const { textSize, tracking, space1, space2 } = state;
     const shown = easeOutCubic(progress.enter);
@@ -241,6 +252,34 @@ export default defineFigure({
       const knotX = zeroX + difference * unit * pull;
       const reach = knotX - zeroX;
 
+      // The pointer: near the string it takes the string along; across it in one frame, it plucks.
+      const string = state.strings[row];
+      const away = pointer.y - y;
+      const over =
+        pointer.active && pull > 0.95 && pointer.x > Math.min(zeroX, knotX) + KNOT && pointer.x < Math.max(zeroX, knotX) - KNOT;
+      if (over && Math.abs(away) <= REACH) {
+        string.held = true;
+        string.bend = away;
+        string.speed = 0;
+        string.at = pointer.x;
+      } else {
+        if (over && string.over && !string.held && string.side * away < 0) {
+          string.bend = Math.sign(away) * REACH * 0.7;
+          string.speed = 0;
+          string.at = pointer.x;
+        }
+        string.held = false;
+        for (let i = 0; i < SUBSTEPS; i++) {
+          const dt = step / SUBSTEPS;
+          string.speed += (-STIFFNESS * string.bend - FRICTION * string.speed) * dt;
+          string.bend += string.speed * dt;
+        }
+        if (Math.abs(string.bend) < 0.05 && Math.abs(string.speed) < 2) string.bend = string.speed = 0;
+      }
+      string.over = over;
+      string.side = away;
+      if (still) string.bend = 0;
+
       // Its track: a thin line with a tick every half point, cut where the value stands.
       const valueX = knotX + direction * (KNOT + space2);
       const cutFrom = pull > 0 ? Math.min(valueX, valueX + direction * state.valueWidth) - space1 : 0;
@@ -268,16 +307,23 @@ export default defineFigure({
       ctx.lineWidth = isStrongest ? STRONGEST_STRING : STRING;
       ctx.globalAlpha = shown * (isCab ? 0.5 : 1) * lerp(0.45, 1, clamp01(pull));
       const hang = sag * 1.6 * slack + ring / 0.75; // a curve passes at 3/4 of this
+      ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(zeroX, y);
-      ctx.bezierCurveTo(
-        zeroX + reach / 3 + direction * sag * slack,
-        y + hang,
-        zeroX + (reach * 2) / 3 - direction * sag * slack,
-        y + hang,
-        knotX,
-        y,
-      );
+      if (string.bend) {
+        // Bent by the pointer: straight from both ends to where it was taken.
+        ctx.lineTo(string.at, y + string.bend);
+        ctx.lineTo(knotX, y);
+      } else {
+        ctx.bezierCurveTo(
+          zeroX + reach / 3 + direction * sag * slack,
+          y + hang,
+          zeroX + (reach * 2) / 3 - direction * sag * slack,
+          y + hang,
+          knotX,
+          y,
+        );
+      }
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(knotX, y, KNOT, 0, Math.PI * 2);

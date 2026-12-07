@@ -1,14 +1,14 @@
 import { products } from '../data/online-retail';
-import { clamp01, easeInOutCubic, easeOutCubic, lerp } from '../lib/canvas/easing';
+import { clamp01, easeOutCubic, lerp } from '../lib/canvas/easing';
 import { defineFigure } from '../lib/canvas/figure';
 import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '../lib/canvas/label';
 
 /*
  * Fig. 05 of Online Retail. Main verb: stack. Products stack up in the left column, best sellers
  * first, one chip for every ten. The right column fills with their share of sales. The first 803
- * products already carry 78.2%, 868 reach 80%; all the others add the last fifth. The full
- * columns stay; on top, one chip after the other is replaced by a new one, so there are
- * always 402.
+ * products already carry 78.2%, 868 reach 80%; all the others add the last fifth. The columns
+ * are full and stay full. A highlight walks up the stack, chip by chip, and the band between
+ * the columns goes with it: so few products, so much of the sales.
  */
 
 const PER_CHIP = 10;
@@ -43,22 +43,21 @@ function shareOf(count: number) {
   return 100;
 }
 
-// Once, s: to 803, a pause, to 868, a pause, all the others. Full within 2 s.
-const LEAD = 0.1;
-const FIRST = 0.5;
-const PAUSE = 0.2;
-const SECOND = 0.2;
-const REST = 0.7;
-const SECOND_AT = LEAD + FIRST + PAUSE;
+// The walk, s: a highlight goes up the stack chip by chip, with a pause at 803 and at 868
+// products, on to the top, and starts again at the bottom. Nothing is cleared.
+const FIRST = 1.5; // to 803
+const PAUSE = 1;
+const SECOND = 0.3; // to 868
+const REST = 1.5; // to the top
+const SECOND_AT = FIRST + PAUSE;
 const REST_AT = SECOND_AT + SECOND + PAUSE;
-const FULL_AT = REST_AT + REST;
-// After that: a new chip lands in the top row, in the place of one that fades. For the eye only.
-const LAND = 0.6; // s per chip
+const ROUND = REST_AT + REST;
+const TRAIL = 6; // chips behind the highlight that still glow
 
 export default defineFigure({
   ariaLabel:
     'Two columns: 4,019 products stacked from the best seller up, one chip for every ten, and their share of sales from 0 to 100%. The first 803 products bring in 78.2% of sales. 868 products reach 80%. All the other products add the last fifth. Shipping and fees are left out.',
-  // The readout and the columns fade in. After that it runs in rounds, without an end.
+  // The figure fades in, full. The highlight walks without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 
   setup({ width, height }) {
@@ -105,23 +104,20 @@ export default defineFigure({
     const { tracking, cap, space1, space2, space3 } = state;
     const shown = easeOutCubic(progress.enter);
     // `still`, with reduced motion: both columns full, with both marks
-    const time = idle;
     const emptied = 0;
-    // The place in the top row that gets a new chip, and how far that chip has come.
-    const landing = still || time < FULL_AT ? -1 : (time - FULL_AT) / LAND;
-    const place = landing < 0 ? -1 : CHIPS - 1 - (Math.floor(landing) % PER_ROW);
-    const landed = landing - Math.floor(landing);
-    // Products stacked so far.
-    const count =
-      (still
-        ? products.total
-        : time < SECOND_AT
-          ? products.top20Count * easeInOutCubic(clamp01((time - LEAD) / FIRST))
-          : time < REST_AT
-            ? lerp(products.top20Count, products.for80Count, easeInOutCubic(clamp01((time - SECOND_AT) / SECOND)))
-            : lerp(products.for80Count, products.total, easeInOutCubic(clamp01((time - REST_AT) / REST)))) *
-      (1 - emptied);
-    const share = shareOf(count);
+    const count = products.total; // the columns are full, always
+    const share = 100;
+    // Products the highlight has walked over. `still`: at the 868 that reach 80%.
+    const time = idle % ROUND;
+    const walked = still
+      ? products.for80Count
+      : time < SECOND_AT
+        ? products.top20Count * clamp01(time / FIRST)
+        : time < REST_AT
+          ? lerp(products.top20Count, products.for80Count, clamp01((time - SECOND_AT) / SECOND))
+          : lerp(products.for80Count, products.total, clamp01((time - REST_AT) / REST));
+    const head = Math.min(Math.floor(walked / PER_CHIP), CHIPS - 1); // the chip it is on
+    const walkedShare = shareOf(walked);
     const levelOf = (products_: number) => base - (products_ / products.total) * columnHeight;
     const shareY = (percent: number) => base - (percent / 100) * columnHeight;
 
@@ -155,16 +151,17 @@ export default defineFigure({
       const from = chip * PER_CHIP;
       const isFifth = from < products.top20Count;
       ctx.fillStyle = isFifth ? colors.accent : colors.ink;
-      // The new chip falls into its place, bright, and settles to grey; the old one is gone.
-      const fresh = chip === place;
-      const fall = fresh ? (1 - easeOutCubic(clamp01(landed / 0.5))) * state.space5 * 2 : 0;
-      ctx.globalAlpha =
-        shown *
-        clamp01(chips - chip) *
-        (isFifth ? 1 : from < products.for80Count ? 0.9 : fresh ? lerp(0.9, 0.3, clamp01(landed * 2 - 1)) * clamp01(landed * 6) : 0.3);
+      ctx.globalAlpha = shown * (isFifth ? 1 : from < products.for80Count ? 0.9 : 0.3);
+      const chipX = leftX + (chip % PER_ROW) * chipWidth;
+      const chipY = base - (Math.floor(chip / PER_ROW) + 1) * chipHeight + gap;
+      ctx.fillRect(chipX, chipY, chipWidth - (chipWidth >= 4 ? 1 : 0), chipHeight - gap);
+      // The highlight, and the few chips behind it.
+      if (still || chip > head || chip <= head - TRAIL) continue;
+      ctx.fillStyle = colors.ink;
+      ctx.globalAlpha = shown * (1 - (head - chip) / TRAIL);
       ctx.fillRect(
-        leftX + (chip % PER_ROW) * chipWidth,
-        base - (Math.floor(chip / PER_ROW) + 1) * chipHeight + gap - fall,
+        chipX,
+        chipY,
         chipWidth - (chipWidth >= 4 ? 1 : 0),
         chipHeight - gap,
       );
@@ -191,17 +188,24 @@ export default defineFigure({
       ctx.fillStyle = colors.ink;
       ctx.beginPath();
       ctx.moveTo(leftEdge, base);
-      ctx.lineTo(leftEdge, levelOf(count));
-      ctx.lineTo(rightEdge, nowY);
+      ctx.lineTo(leftEdge, levelOf(walked));
+      ctx.lineTo(rightEdge, shareY(walkedShare));
       ctx.lineTo(rightEdge, base);
       ctx.fill();
       ctx.globalAlpha = shown * 0.7;
       ctx.strokeStyle = colors.dim;
       ctx.setLineDash(state.dash);
       ctx.beginPath();
-      ctx.moveTo(leftEdge, levelOf(count));
-      ctx.lineTo(rightEdge, nowY);
+      ctx.moveTo(leftEdge, levelOf(walked));
+      ctx.lineTo(rightEdge, shareY(walkedShare));
       ctx.stroke();
+      // Where the highlight is in the share of sales.
+      if (!still) {
+        ctx.setLineDash(state.solid);
+        ctx.globalAlpha = shown;
+        ctx.fillStyle = colors.ink;
+        ctx.fillRect(rightX, Math.round(shareY(walkedShare)) - 1, columnWidth, 2);
+      }
       ctx.setLineDash(state.solid);
     }
 
@@ -236,8 +240,9 @@ export default defineFigure({
       ctx.textAlign = 'left';
     }
 
-    // Readout: live up to the 868 products that reach 80%, where it stays.
-    const counted = Math.min(Math.round(count), products.for80Count);
+    // Readout: it counts with the highlight up to the 868 products that reach 80%, and stays
+    // there while the highlight goes on to the top.
+    const counted = Math.min(Math.round(walked), products.for80Count);
     if (counted !== state.shown.count) {
       const percent = shareOf(counted);
       state.shown.count = counted;

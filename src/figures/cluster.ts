@@ -4,13 +4,14 @@ import { defineFigure } from '../lib/canvas/figure';
 import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '../lib/canvas/label';
 
 /*
- * Fig. 01 of Online Retail. Main verb: cluster. Known customers, one dot for every five, drift in
- * a loose cloud. Then each goes to its group: more or fewer orders, more or less spend than the
- * typical customer. A bar under each group fills to its share of sales. One group carries the shop.
+ * Fig. 01 of Online Retail. Main verb: cluster. Dots drift in a loose cloud, then each goes to
+ * its group of customers: more or fewer orders, more or less spend than the typical customer.
+ * The size of a cluster is the share of sales of its group; how many customers it has stands
+ * beside it. A bar under each group fills to its share of sales. One group carries the shop.
  * The clusters stay and stir; a thin stream of dots keeps running from each into its bar.
  */
 
-const PER_DOT = 5;
+const PER_POINT = 5; // dots per percent of sales: the area of a cluster follows the share
 // Where each group stands: column (orders), row (spend, the larger on top).
 const PLACES: Record<string, [number, number]> = {
   VIP: [1, 0],
@@ -18,10 +19,12 @@ const PLACES: Record<string, [number, number]> = {
   'Loyal Small Buyer': [1, 1],
   Casual: [0, 1],
 };
-// Dots per group: customers ÷ 5, rounded (1,720 -> 344, 445 -> 89, 283 -> 57, 1,883 -> 377).
+// Dots per group: share of sales × 5, rounded (85.1% -> 426, 6.8% -> 34, 1.5% -> 8, 6.5% -> 33).
+// For the eye: the size is the share, a dot is not a customer.
 const GROUPS = customerGroups.map(({ group, customers: count, salesPct }) => ({
   label: group.toUpperCase(),
-  dots: Math.round(count / PER_DOT),
+  dots: Math.round(salesPct * PER_POINT),
+  count: `${count.toLocaleString('en-US')} CUSTOMERS`,
   share: salesPct,
   shareLabel: `${salesPct}%`,
   column: PLACES[group][0],
@@ -35,7 +38,7 @@ const KEYS = ['VIP', 'SALES'];
 const VALUES = [VIP.customers.toLocaleString('en-US'), `${VIP.salesPct}%`];
 const COLUMN_LABELS = [`${customers.medianOrders} ORDERS OR FEWER`, `MORE THAN ${customers.medianOrders} ORDERS`];
 const ROW_LABELS = [`MORE THAN £${customers.medianSpend}`, `£${customers.medianSpend} OR LESS`];
-const LEGEND = `1 DOT = ${PER_DOT} CUSTOMERS`;
+const LEGEND = 'SIZE = SHARE OF SALES';
 const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // angle from one dot of a cluster to the next
 
 // Once, s: clustered, with the bars, within 2 s.
@@ -53,7 +56,7 @@ const BAR_HEIGHT = 3;
 
 export default defineFigure({
   ariaLabel:
-    'Known customers in four groups, one dot for every five customers, sorted by orders (2 or fewer, more than 2) and spend (£671.69 or less, more than £671.69). VIP, 1,720 customers with more of both, bring in 85.1% of sales to known customers. Big Spender, 445 customers, 6.8%. Loyal Small Buyer, 283 customers, 1.5%. Casual, 1,883 customers, 6.5%.',
+    'Known customers in four groups, each drawn as a cluster as large as its share of sales, sorted by orders (2 or fewer, more than 2) and spend (£671.69 or less, more than £671.69). VIP, 1,720 customers with more of both, bring in 85.1% of sales to known customers. Big Spender, 445 customers, 6.8%. Loyal Small Buyer, 283 customers, 1.5%. Casual, 1,883 customers, 6.5%.',
   // The readout and the regions fade in. After that it runs in rounds, without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 
@@ -81,6 +84,8 @@ export default defineFigure({
     const phase = new Float32Array(DOTS);
     const feedX: number[] = []; // per group: under its cluster, where the stream starts
     const feedY: number[] = [];
+    const countX: number[] = [];
+    const countY: number[] = [];
     let index = 0;
     for (const group of GROUPS) {
       const centreX = regionX[group.column] + regionWidth / 2;
@@ -89,6 +94,11 @@ export default defineFigure({
       const radius = largest * Math.sqrt(group.dots / LARGEST);
       feedX.push(centreX);
       feedY.push(centreY + radius + dot * 2);
+      // How many customers: right of the cluster, or under the name where that does not fit.
+      const beside = centreX + radius + space3;
+      const fits = beside + widthOf(group.count) <= regionX[group.column] + regionWidth - space2;
+      countX.push(fits ? beside : regionX[group.column] + space3);
+      countY.push(fits ? centreY + cap / 2 : regionY[group.row] + space3 + cap * 2 + space2);
       for (let i = 0; i < group.dots; i++, index++) {
         const distance = radius * Math.sqrt((i + 0.5) / group.dots);
         toX[index] = centreX + Math.cos(i * GOLDEN) * distance;
@@ -114,6 +124,8 @@ export default defineFigure({
       phase,
       feedX,
       feedY,
+      countX,
+      countY,
       columnsY: regionY[1] + regionHeight + space3 + cap,
       legendWidth: widthOf(LEGEND),
       keyWidth: readoutKeyWidth(tokens, KEYS),
@@ -158,6 +170,9 @@ export default defineFigure({
       ctx.globalAlpha = shown;
       ctx.fillStyle = colors.ink;
       ctx.fillText(group.label, x + space3, y + space3 + cap);
+      ctx.fillStyle = colors.dim;
+      ctx.globalAlpha = shown * sorted;
+      ctx.fillText(group.count, state.countX[g], state.countY[g]);
 
       // Its dots: from the cloud to the cluster. They never stand quite still.
       ctx.beginPath();

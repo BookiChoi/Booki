@@ -35,6 +35,13 @@ export interface FigureFrame {
    */
   still: boolean;
   colors: FigureColors;
+  /** Seconds since the frame before. 0 for a redraw: a resize, the still. */
+  step: number;
+  /**
+   * The mouse pointer, in CSS px from the top left corner of the figure. Only for a figure with
+   * `pointer: true`. Not `active` without a mouse (touch), and with reduced motion.
+   */
+  pointer: { x: number; y: number; active: boolean };
 }
 
 export interface Figure<State = unknown> {
@@ -42,11 +49,14 @@ export interface Figure<State = unknown> {
   ariaLabel: string;
   /** ms */
   durations: Record<Phase, number>;
+  /** The figure reacts to the pointer: the runtime fills in `frame.pointer`. */
+  pointer?: boolean;
   /** Positions and other values that depend on the size. Runs again on every resize. */
   setup(setup: FigureSetup): State;
   /**
    * Draws one frame on a cleared canvas. The picture may depend only on `state` and `frame`, not on
    * earlier frames: the runtime also calls it for a resize and for the still with reduced motion.
+   * The one exception is what the pointer has set in motion: a figure keeps that in its `state`.
    */
   draw(ctx: CanvasRenderingContext2D, state: State, frame: FigureFrame): void;
 }

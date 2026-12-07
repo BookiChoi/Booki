@@ -1,5 +1,5 @@
 import { limits, listings } from '../data/airbnb';
-import { clamp01, easeInOutCubic, easeOutCubic, lerp } from '../lib/canvas/easing';
+import { clamp01, easeOutCubic, lerp } from '../lib/canvas/easing';
 import { defineFigure } from '../lib/canvas/figure';
 import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '../lib/canvas/label';
 
@@ -7,7 +7,8 @@ import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '..
  * Fig. 06 of Airbnb. Main verb: narrow. A field of dots, one for every ten listings. First the
  * listings without a revenue estimate fade, then those that show $0 dim. A frame narrows from the
  * whole field to the dots that are left, which gather inside it: the part the revenue figures
- * describe. It stays narrowed: the dots in the frame stir, the ghosts glimmer.
+ * describe. It stays narrowed. A beam keeps crossing the field: under it the listings without
+ * revenue all but vanish and only the dots in the frame are left, bright. A small slice.
  */
 
 const PER_DOT = 10;
@@ -24,21 +25,17 @@ const FRAME = `MOST ACTIVE ${RANGE}`;
 const LEGEND = `1 DOT = ${PER_DOT} LISTINGS`;
 const STEPS = ['NO ESTIMATE', '$0'];
 
-// Once, s: narrowed within 2 s.
-const LEAD = 0.2; // all dots lit
-const CHANGE = 0.4; // a group fades or dims
-const NARROW = 0.9; // the frame, and the dots that gather in it
-const ZERO_AT = LEAD + CHANGE;
-const NARROW_AT = ZERO_AT + CHANGE;
-const STIR = 0.7; // px, a dot in the frame
-const GROUPS = 4; // of ghosts, each with its own glimmer
+const SWEEP = 4; // s, the beam across the field
+const BAND = 0.09; // of the width: how far from the beam a dot still feels it
+const UNSEEN = 0.02; // a listing without revenue, under the beam
+const IN_FRAME = 0.7; // a dot in the frame, away from the beam
 const GHOST = 0.12;
 const DIM = 0.34;
 
 export default defineFigure({
   ariaLabel:
     'A field of 3,026 dots, one for every ten of the 30,259 listings. 28.9% of the listings have no revenue estimate. Of the rest, 54.7% show $0. A frame closes around the dots that are left: the most active 30–45% of listings, the part the revenue figures describe.',
-  // The readout and the field fade in. After that it runs in rounds, without an end.
+  // The figure fades in, narrowed. The beam runs without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 
   setup({ width, height, random }) {
@@ -70,9 +67,8 @@ export default defineFigure({
     }
     const ghosts = Uint16Array.from(order.slice(0, NO_ESTIMATE));
     const zeros = Uint16Array.from(order.slice(NO_ESTIMATE, NO_ESTIMATE + ZERO));
-    // The active dots, in reading order, gather in a block in the top left corner of the field,
-    // on places of the same grid.
-    const active = Uint16Array.from(order.slice(NO_ESTIMATE + ZERO).sort((a, b) => a - b));
+    // The active dots stand in a block in the top left corner of the field, on places of the
+    // same grid.
     const blockColumns = Math.ceil(Math.sqrt((ACTIVE * width) / fieldHeight));
     const blockRows = Math.ceil(ACTIVE / blockColumns);
     const toX = new Float32Array(ACTIVE);
@@ -89,13 +85,13 @@ export default defineFigure({
       top,
       bottom,
       size,
-      x,
-      y,
-      ghosts,
-      zeros,
-      active,
-      toX,
-      toY,
+      // The three kinds of dots, in the order they are drawn: where they are, how bright they
+      // are away from the beam and under it, and how many px they grow under it.
+      sets: [
+        { x: Float32Array.from(ghosts, (i) => x[i]), y: Float32Array.from(ghosts, (i) => y[i]), level: GHOST, lit: UNSEEN, grow: 0 },
+        { x: Float32Array.from(zeros, (i) => x[i]), y: Float32Array.from(zeros, (i) => y[i]), level: DIM, lit: UNSEEN, grow: 0 },
+        { x: toX, y: toY, level: IN_FRAME, lit: 1, grow: 1 },
+      ],
       blockWidth: Math.round(blockColumns * pitchX),
       blockHeight: Math.round(blockRows * pitchY),
       legendY: height - 1,
@@ -106,41 +102,42 @@ export default defineFigure({
   },
 
   draw(ctx, state, { progress, idle, still, colors }) {
-    const { width, top, bottom, size, x, y, ghosts, zeros, active, toX, toY } = state;
+    const { width, top, bottom, size, sets } = state;
     const { tracking, cap, space2 } = state;
     const shown = easeOutCubic(progress.enter);
-    // `still`, with reduced motion: narrowed, with all labels
-    const time = idle;
-    const back = 0;
-    const kept = 1 - back;
-    const faded = (still ? 1 : clamp01((time - LEAD) / CHANGE)) * kept;
-    const dimmed = (still ? 1 : clamp01((time - ZERO_AT) / CHANGE)) * kept;
-    const narrowed = (still ? 1 : easeInOutCubic(clamp01((time - NARROW_AT) / NARROW))) * kept;
+    // `still`, with reduced motion: narrowed, with all labels, no beam
+    const faded = 1;
+    const dimmed = 1;
+    const narrowed = 1;
+    // The beam: left to right, again and again. It starts and ends outside the field.
+    const band = width * BAND;
+    const beamX = still ? -band * 2 : ((idle % SWEEP) / SWEEP) * (width + band * 2) - band;
 
-    // The field: listings without an estimate, listings that show $0, and the rest.
+    // The field. Away from the beam: listings without an estimate as ghosts, listings that show
+    // $0 dim, the rest in the frame. Under the beam the first two all but vanish and the rest is
+    // at its brightest: what the revenue figures see.
     ctx.fillStyle = colors.ink;
-    for (let group = 0; group < GROUPS; group++) {
-      const glimmer = still ? 1 : 1 + 0.45 * Math.sin(idle * 1.7 + group * 1.6) * faded;
-      ctx.globalAlpha = shown * lerp(1, GHOST * glimmer, faded);
-      for (let i = group; i < ghosts.length; i += GROUPS) ctx.fillRect(x[ghosts[i]], y[ghosts[i]], size, size);
-    }
-    ctx.globalAlpha = shown * lerp(1, DIM, dimmed);
-    for (let i = 0; i < zeros.length; i++) ctx.fillRect(x[zeros[i]], y[zeros[i]], size, size);
-    ctx.globalAlpha = shown;
-    if (narrowed > 0) {
-      // Room for the dots that gather: what was there goes dark.
-      if (narrowed >= 1) ctx.clearRect(0, top - 1, state.blockWidth, state.blockHeight);
-      for (let i = 0; i < active.length; i++) {
-        const stir = still ? 0 : STIR * narrowed;
-        ctx.fillRect(
-          lerp(x[active[i]], toX[i], narrowed) + Math.sin(idle * 2.1 + i) * stir,
-          lerp(y[active[i]], toY[i], narrowed) + Math.cos(idle * 1.7 + i * 2.3) * stir,
-          size,
-          size,
-        );
+    for (let set = 0; set < sets.length; set++) {
+      const { x, y, level, lit, grow } = sets[set];
+      // Room for the dots in the frame: what was there goes dark.
+      if (set === sets.length - 1) ctx.clearRect(0, top - 1, state.blockWidth, state.blockHeight);
+      const away = still && set === sets.length - 1 ? 1 : level;
+      ctx.globalAlpha = shown * away;
+      for (let i = 0; i < x.length; i++) {
+        if (Math.abs(x[i] - beamX) >= band) ctx.fillRect(x[i], y[i], size, size);
       }
-    } else {
-      for (let i = 0; i < active.length; i++) ctx.fillRect(x[active[i]], y[active[i]], size, size);
+      for (let i = 0; i < x.length; i++) {
+        const near = 1 - Math.abs(x[i] - beamX) / band;
+        if (near <= 0) continue;
+        const under = near * near * (3 - 2 * near);
+        ctx.globalAlpha = shown * lerp(away, lit, under);
+        ctx.fillRect(x[i] - (grow * under) / 2, y[i] - (grow * under) / 2, size + grow * under, size + grow * under);
+      }
+    }
+    if (!still) {
+      ctx.fillStyle = colors.accent;
+      ctx.globalAlpha = shown * 0.9 * clamp01((beamX + band) / band) * clamp01((width + band - beamX) / band);
+      ctx.fillRect(Math.round(beamX), top - 2, 1, bottom - top + 2);
     }
 
     ctx.font = state.font;

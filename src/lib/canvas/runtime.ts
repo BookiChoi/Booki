@@ -19,6 +19,9 @@ interface Player {
   frame: FigureFrame;
 }
 
+// The mouse, for figures that react to it. Client px.
+const mouse = { x: 0, y: 0, present: false };
+
 const pixelRatio = () => Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
 
 const players = new Map<Element, Player>();
@@ -59,6 +62,12 @@ function draw(player: Player) {
   }
   frame.idle = Math.max(player.time - player.total, 0) / 1000;
   frame.still = reducedMotion.matches;
+  frame.pointer.active = Boolean(figure.pointer) && mouse.present && !frame.still;
+  if (frame.pointer.active) {
+    const box = player.canvas.getBoundingClientRect();
+    frame.pointer.x = mouse.x - box.left;
+    frame.pointer.y = mouse.y - box.top;
+  }
 
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, width, height);
@@ -77,8 +86,12 @@ function tick(time: number) {
   for (const player of playing) {
     player.time += step;
     // Browser zoom, or a window dragged to another screen.
-    if (player.ratio !== pixelRatio()) resize(player, player.width, player.height);
-    else draw(player);
+    if (player.ratio !== pixelRatio()) {
+      resize(player, player.width, player.height);
+    } else {
+      player.frame.step = step / 1000;
+      draw(player);
+    }
   }
   request = playing.size ? requestAnimationFrame(tick) : 0;
 }
@@ -97,6 +110,7 @@ function play(player: Player) {
 function rest(player: Player) {
   playing.delete(player);
   player.time = reducedMotion.matches ? player.total : 0;
+  player.frame.step = 0;
   draw(player);
 }
 
@@ -113,6 +127,7 @@ function resize(player: Player, width: number, height: number) {
     compact: matchMedia(compactWindow).matches,
     random: createRandom(1),
   });
+  player.frame.step = 0;
   draw(player);
 }
 
@@ -147,6 +162,17 @@ function start() {
     }
   });
   observeVisibility();
+  addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.pointerType !== 'mouse') return;
+      mouse.x = event.clientX;
+      mouse.y = event.clientY;
+      mouse.present = true;
+    },
+    { passive: true },
+  );
+  document.documentElement.addEventListener('pointerleave', () => (mouse.present = false));
 }
 
 // Canvas text does not update when its font arrives, so figures wait for it.
@@ -180,6 +206,8 @@ export async function mountFigure(canvas: HTMLCanvasElement, figure: Figure) {
       idle: 0,
       still: false,
       colors: readColors(canvas),
+      step: 0,
+      pointer: { x: 0, y: 0, active: false },
     },
   });
   sizes.observe(canvas);

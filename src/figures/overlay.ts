@@ -1,5 +1,5 @@
 import { genres, meanShare, passed, shiftByTransition, threshold, transitions } from '../data/netflix';
-import { clamp01, easeInOutCubic, easeOutCubic, lerp, stagger } from '../lib/canvas/easing';
+import { clamp01, easeInOutCubic, easeOutCubic, lerp } from '../lib/canvas/easing';
 import { defineFigure } from '../lib/canvas/figure';
 import { drawReadout, readLabelTokens, readoutHeight, readoutKeyWidth } from '../lib/canvas/label';
 
@@ -32,7 +32,7 @@ const ROWS = genres.map((genre) => {
     moves,
     needs,
     fits,
-    typed: Array.from({ length: result.length + 1 }, (_, n) => result.slice(0, n)),
+    result,
   };
 });
 const KEYS = ['RULE', 'NEEDS', 'GENRES PASSED'];
@@ -47,21 +47,17 @@ const COLUMN_LABELS = transitions.map((transition) => {
   return [`${from}→`, to];
 });
 
-// Bars, once per entry (ms): they grow from the baseline, all within a second.
-const GROW = 500;
-const ROW_STEP = 60;
-// The template, s: from one row to the next, without an end.
+// The template, s: from one row to the next, without an end. Bars and results are there from
+// the first frame.
 const PER_ROW = 0.8;
 const SLIDE = 0.4; // onto its row
-const LIGHT = 0.2; // the bars that fit
-const TYPE = 0.2; // the result
 const GHOST = 0.2; // with reduced motion: the templates of the other rows
 
 export default defineFigure({
   ariaLabel:
     'Seven rows, one per genre, each with six bars: how far its share of viewing moved from one half-year to the next, up or down. The rule needs 2 points or more, up then down, every time: six fits out of six. Crime & Thriller fits 2 of 6, Comedy & Romance 1 of 6, Sci-Fi & Fantasy 2 of 6, and Animation, Action & Adventure, Documentary & Reality and Kids & Family 0 of 6. Genres passed: 0 of 7.',
-  // The readout and the rows fade in, then the bars grow. After that the template runs in rounds.
-  durations: { enter: 500, build: GROW + ROW_STEP * (COUNT - 1), event: 0, settle: 0 },
+  // The figure fades in, whole. The template runs from row to row, without an end.
+  durations: { enter: 500, build: 0, event: 0, settle: 0 },
 
   setup({ width, height }) {
     const tokens = readLabelTokens();
@@ -96,7 +92,7 @@ export default defineFigure({
     };
   },
 
-  draw(ctx, state, { progress, elapsed, idle, still, colors }) {
+  draw(ctx, state, { progress, idle, still, colors }) {
     const { left, right, unit, half, rowY, columnX, barWidth, boxWidth } = state;
     const { textSize, tracking, cap, space1 } = state;
     const shown = easeOutCubic(progress.enter);
@@ -104,7 +100,7 @@ export default defineFigure({
     // The row the template is on, the row it came from, and how far it is.
     const step = Math.floor(idle / PER_ROW);
     const onRow = step % COUNT;
-    const fromRow = step ? (onRow + COUNT - 1) % COUNT : 0;
+    const fromRow = (onRow + COUNT - 1) % COUNT;
     const slid = easeInOutCubic(clamp01((idle - step * PER_ROW) / SLIDE));
     const boxHeight = Math.round((RANGE - threshold) * unit);
     const boxTop = (row: number, i: number) =>
@@ -125,10 +121,8 @@ export default defineFigure({
     ctx.textAlign = 'left';
 
     for (let row = 0; row < COUNT; row++) {
-      const { label, mean, moves, fits, typed } = ROWS[row];
+      const { label, mean, moves, fits, result } = ROWS[row];
       const y = rowY[row];
-      const since = idle - row * PER_ROW; // s since the template first left for this row
-      const lit = still ? 1 : clamp01((since - SLIDE) / LIGHT);
 
       // Name and average share; the baseline, and a guide at 2 points up and down.
       ctx.globalAlpha = shown;
@@ -153,7 +147,7 @@ export default defineFigure({
       if (still || row === onRow) {
         ctx.setLineDash(state.dash);
         ctx.strokeStyle = colors.ink;
-        ctx.globalAlpha = shown * (still ? (row ? GHOST * 2 : 0.9) : step ? 0.9 : slid * 0.9);
+        ctx.globalAlpha = shown * (still && row ? GHOST * 2 : 0.9);
         for (let i = 0; i < STEPS; i++) {
           ctx.strokeRect(
             Math.round(columnX[i] - boxWidth / 2) + 0.5,
@@ -166,26 +160,24 @@ export default defineFigure({
       ctx.setLineDash(state.solid);
 
       // The bars: white, in the accent when they fit their box.
-      const grown = still ? 1 : easeOutCubic(stagger(elapsed.build, row, GROW, ROW_STEP));
       for (let i = 0; i < STEPS; i++) {
-        const length = moves[i] * unit * grown;
+        const length = moves[i] * unit;
         const barX = Math.round(columnX[i] - barWidth / 2);
         ctx.fillStyle = colors.ink;
         ctx.globalAlpha = shown * 0.5;
         ctx.fillRect(barX, y, barWidth, -length);
-        if (fits[i] && lit > 0) {
+        if (fits[i]) {
           ctx.fillStyle = colors.accent;
-          ctx.globalAlpha = shown * lit;
+          ctx.globalAlpha = shown;
           ctx.fillRect(barX, y, barWidth, -length);
         }
       }
 
-      // The result, typed on.
-      const letters = still ? typed.length - 1 : Math.floor(clamp01((since - SLIDE - LIGHT) / TYPE) * (typed.length - 1));
-      if (letters > 0) {
+      // The result. Bright on the row the template is on.
+      {
         ctx.globalAlpha = shown;
         ctx.fillStyle = row === onRow && !still ? colors.ink : colors.dim;
-        ctx.fillText(typed[letters], state.resultX, y + cap / 2);
+        ctx.fillText(result, state.resultX, y + cap / 2);
       }
     }
 

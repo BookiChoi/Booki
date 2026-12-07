@@ -33,6 +33,46 @@ const { Content } = await render(project);
     },
     { rootMargin: '0px 0px -50% 0px' },
   ).observe(document.querySelector('.sections')!);
+
+  // One wheel or trackpad gesture moves exactly one screen. The CSS snap alone lets a fast fling
+  // pass over sections, so the wheel is taken over: the first move of a gesture goes to the next
+  // screen, and the rest of the gesture, with its inertia, is ignored. Keys, the scrollbar and
+  // touch keep the CSS snap. Same condition as the snap below.
+  const paged = matchMedia('(width >= 1024px) and (prefers-reduced-motion: no-preference)');
+  const screens = [...document.querySelectorAll<HTMLElement>('main > section, .sections > section')];
+  const LOCK = 600; // ms, a snap scroll
+  const QUIET = 150; // ms without wheel input: the gesture is over
+  const LEAST = 4; // px, a smaller move does not start anything
+  const topOf = (screen: HTMLElement) => screen.getBoundingClientRect().top + scrollY;
+  let lockedUntil = 0;
+  let lastInput = 0;
+  let spent = false; // this gesture has moved its screen
+  let target = -1;
+
+  addEventListener(
+    'wheel',
+    (event) => {
+      if (!paged.matches || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      event.preventDefault();
+      const now = performance.now();
+      if (now - lastInput > QUIET) spent = false;
+      lastInput = now;
+      if (spent || now < lockedUntil || Math.abs(event.deltaY) < LEAST) return;
+      // From the screen the last scroll went to, if it is still on its way; else the nearest.
+      let from = target;
+      if (from < 0 || now - lockedUntil > LOCK) {
+        from = 0;
+        for (let i = 1; i < screens.length; i++) {
+          if (Math.abs(topOf(screens[i]) - scrollY) < Math.abs(topOf(screens[from]) - scrollY)) from = i;
+        }
+      }
+      target = Math.min(Math.max(from + Math.sign(event.deltaY), 0), screens.length - 1);
+      spent = true;
+      lockedUntil = now + LOCK;
+      scrollTo({ top: topOf(screens[target]), behavior: 'smooth' });
+    },
+    { passive: false },
+  );
 </script>
 
 <style>
@@ -52,6 +92,8 @@ const { Content } = await render(project);
     main > section,
     .sections > section {
       scroll-snap-align: start;
+      /* One gesture, one screen: a fast fling does not pass over a section. */
+      scroll-snap-stop: always;
     }
   }
 </style>

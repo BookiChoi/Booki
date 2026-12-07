@@ -34,7 +34,7 @@ Exists now:
 - `src/assets/cards/`: one card PNG per project, referenced from `card` in the frontmatter
 - `src/components/Cursor.astro`: custom cursor. Text and links opt in to the three-colour effect with `data-cursor-target`.
 - `src/components/Figure.astro`: canvas figure with caption: `<Figure name="demo" caption="Fig. 01 …" />`
-- `src/lib/canvas/`: shared canvas runtime: `figure.ts` (what a figure defines), `runtime.ts` (loop, visibility, size), `easing.ts`, `grid.ts` (grid lines that fade at the edges), `label.ts` (label tokens and the HUD readout, used by the Netflix, Airbnb and Online Retail figures)
+- `src/lib/canvas/`: shared canvas runtime: `figure.ts` (what a figure defines), `runtime.ts` (loop, visibility, size, the pointer for figures with `pointer: true`), `easing.ts`, `grid.ts` (grid lines that fade at the edges), `label.ts` (label tokens and the HUD readout, used by the Netflix, Airbnb and Online Retail figures)
 - `src/figures/`: one file per figure, found by file name, no registration. `demo.ts` is an example, not site content.
 - `src/data/`: verified numbers for the figures, one file per project (`yellow-cap.ts`, `netflix.ts`, `airbnb.ts`, `online-retail.ts`). Figures import their data from here and add no other number.
 - `src/pages/dev/[page].astro`: `/dev/figures` shows every figure in every project colour. Dev server only; not in the build.
@@ -142,7 +142,7 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 ## Project detail page
 
 - Hero: title from `heroTitle` in the frontmatter (with `\n` for a line break), or `title` if it is not set; index from `order`. No category label (owner). No entrance animation.
-- The page snaps like the landing: the hero and each section are one full screen (CSS `scroll-snap-type: y mandatory` in `[slug].astro`). No snap below 1024px or with reduced motion. Text and figure scroll together; no pinning, no scroll-scrubbing.
+- The page snaps like the landing: the hero and each section are one full screen (CSS `scroll-snap-type: y mandatory` with `scroll-snap-stop: always` in `[slug].astro`). One wheel or trackpad gesture moves exactly one screen: a wheel guard in the same file takes the first move of a gesture and ignores the rest (600ms lock). No snap and no guard below 1024px or with reduced motion. Text and figure scroll together; no pinning, no scroll-scrubbing.
 - **Content rule: a section must fit one screen, also with `( READ )` open.** Result: 1–3 sentences. `<Read>`: 2–3 short paragraphs, then one `<Pull>` and one `<Credit>`. The dev server warns in the browser console when a section is taller than the window. In a low window the figure gets smaller, the text does not.
 - Hero → sections: when the first section passes half the viewport, the background fades to black (`--surface-fade`), and the header and cursor take `--project-accent`. Instant with reduced motion.
 - Each section: number `001` with the `( READ )` label on the same baseline, at the right edge of the text column; then title and result; figure on the right with a caption below. The number is automatic. In MDX:
