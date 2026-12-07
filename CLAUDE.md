@@ -2,7 +2,7 @@
 
 Personal portfolio site for Booki Choi, built with Astro. The site shows data analysis projects and how I think about data (I am a former frontend developer moving into BA/DA).
 
-Repo: `BookiChoi/Booki` (capital B; the GitHub Pages path is case-sensitive). The custom domain is not decided yet; `<domain>` below is a placeholder.
+Repo: `BookiChoi/Booki` (capital B). Site: https://booki.works.
 
 Every project detail page follows docs/design/project-playbook.md (facts -> copy -> figures -> checks), every time, without being asked.
 
@@ -26,6 +26,7 @@ Exists now:
 - `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`; on project detail pages also `( PROJECTS )`, left of `( ABOUT )`; on About `( EMAIL )` `( LINKEDIN )` `( GITHUB )` `( RESUME )` `( PROJECTS )` replace `( ABOUT )` (the contact links are in this file). Links that do not fit next to the logo wrap right aligned below it, and the About text starts below them. `( PROJECTS )` opens the landing page on the project list (`#projects`), not the hero. Same style and cursor rules as `( ABOUT )`
 - `src/components/LandingHero.astro`: "Booki"
 - `src/pages/about.astro`: About page. The copy is in `src/content/about.md` (final; paragraphs separated by an empty line). Edit the text only there.
+- `public/CNAME`: the custom domain, `booki.works`
 - `public/resume.pdf`: the resume that `( RESUME )` opens. To update it, replace the file and keep the name
 - `src/pages/projects/[slug].astro`: project detail page, one per collection entry: hero, then the sections from the MDX body. Also the project colour → black switch
 - `src/components/ProjectHero.astro`: detail hero: index, title
@@ -74,8 +75,8 @@ Exists now:
 ## Deploy
 
 - `.github/workflows/deploy.yml` runs on push to `main`: install with pnpm, `pnpm build`, upload `dist/`, deploy to GitHub Pages. In the GitHub repo settings, the Pages source is "GitHub Actions".
-- Until the custom domain is live, the site is served from `https://bookichoi.github.io/Booki/`: `astro.config.mjs` has `site: 'https://bookichoi.github.io'` and `base: '/Booki/'`. Internal links and `public/` asset URLs in components start with `import.meta.env.BASE_URL`, which ends in a slash (`${import.meta.env.BASE_URL}about`).
-- Custom domain: TBD. Once decided, set `<domain>` in the repo settings (Pages → Custom domain) and configure DNS, then set `site` to `https://<domain>` and remove `base`. No `public/CNAME`: GitHub ignores it when deploying with Actions.
+- The site is served from the root of `https://booki.works` (apex domain): `astro.config.mjs` has `site: 'https://booki.works'` and `base: '/'`. Internal links and `public/` asset URLs in components start with `import.meta.env.BASE_URL`, which is `/` (`${import.meta.env.BASE_URL}about`). Never write a `/Booki` path.
+- Custom domain: `booki.works` has to be set in the repo settings (Pages → Custom domain), and the DNS of the apex has to point to GitHub Pages. Without both, the site does not work: the old `bookichoi.github.io/Booki/` address has no root to load its files from. `public/CNAME` has the same name, but GitHub ignores that file when deploying with Actions: the repo setting counts.
 
 ## Tokens: no raw values
 
