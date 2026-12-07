@@ -104,7 +104,7 @@ Exists now:
 ## Theming
 
 - Landing and About are light. The project list and project detail sections are dark (black bg, white text). `data-surface` on `<html>` switches `--bg` / `--fg`, the header and the cursor effect: `dark` for black, `project` for the detail hero (`Layout` sets it when it gets a `project` slug).
-- Per-project colours are switched with one attribute: `data-project="<slug>"` on the page root. It sets `--project-bg` / `--project-fg` (detail hero), `--project-accent` (section number, nav label; defaults to `--project-bg`) and `--project-label` (`( READ )`, lilac so far). Add a project theme in `src/styles/tokens.css`, not in components.
+- Per-project colours are switched with one attribute: `data-project="<slug>"` on the page root. It sets `--project-bg` / `--project-fg` (detail hero), `--project-accent` (header, cursor and figure accent on black; defaults to `--project-bg`) and `--project-label` (`( READ )`, lilac so far). Add a project theme in `src/styles/tokens.css`, not in components.
 - Header blend (`mix-blend-mode: difference` + `filter: invert(1)` in `Header.astro`): light pages only. On dark and project colour pages (project list, project detail) turn both off and use the token colour directly.
 
 ## Custom cursor
@@ -135,15 +135,22 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 
 - Hero: title from `heroTitle` in the frontmatter (with `\n` for a line break), or `title` if it is not set; index from `order`; label from `category`. No entrance animation.
 - The page snaps like the landing: the hero and each section are one full screen (CSS `scroll-snap-type: y mandatory` in `[slug].astro`). No snap below 1024px or with reduced motion. Text and figure scroll together; no pinning, no scroll-scrubbing.
-- **Content rule: a section must fit one screen, also with `( READ )` open.** Result: 1–2 sentences. `<Read>`: 1–2 short paragraphs. The dev server warns in the browser console when a section is taller than the window. In a low window the figure gets smaller, the text does not.
+- **Content rule: a section must fit one screen, also with `( READ )` open.** Result: 1–3 sentences. `<Read>`: 1–2 short paragraphs. The dev server warns in the browser console when a section is taller than the window. In a low window the figure gets smaller, the text does not.
 - Hero → sections: when the first section passes half the viewport, the background fades to black (`--surface-fade`), and the header and cursor take `--project-accent`. Instant with reduced motion.
-- Each section: number `001` + title, short body, `( READ )` label; figure on the right with a caption below. The number is automatic. In MDX:
+- Each section: number `001`, title, result, `( READ )` label; figure on the right with a caption below. The number is automatic. In MDX:
   ```mdx
-  <Section title="..." figure="demo" caption="Fig. 01 Title. One sentence.">
-    Result in one or two sentences.
+  <Section title="Short list," titleRest="big pilot." figure="demo" caption="Fig. 01 Title. One sentence.">
+    Result in one to three sentences, with the **key number** in bold.
     <Read>Longer detail: method, numbers, caveats.</Read>
   </Section>
   ```
+- **Text hierarchy** (owner; replaces the single text size in Figma). Tokens only, `--size-*` for the size and `--text-*` for the colour:
+  1. Eyebrow (the number `001`): `--size-eyebrow`, `--text-dim`.
+  2. Two-tone title: `--size-title`, `title` in `--text-strong`, then the optional `titleRest` in `--text-dim` on the same line(s).
+  3. Lede (the result): `--size-lede`, `--text-lede`. Clearly larger than the body.
+  4. Body (`<Read>`): `--size-body`, `--text-body`.
+  5. Bold emphasis (`**bold**`): Extrabold 800, `--text-strong`. 1–3 per section, on the numbers or words that carry the message.
+  6. Caption: `--size-caption`, `--text-dim`.
 - `( READ )` is a button, not a link: it opens the `<Read>` text below it and becomes `( CLOSE )` (`--read-duration`, instant with reduced motion). The figure does not move while text and figure are side by side. No `<Read>`, no label.
 - Figure size/position in Figma is approximate. Implemented as: the whole area right of the 486px text column, to the page inset, and from the top of the section number down to the caption. No fixed ratio: the figure grows with the window height. Only when stacked (below 1024px) it is 16:9 (`--figure-ratio`).
 - A figure draws from edge to edge of its canvas, with its left edge in line with the caption, and must work in any ratio, from wide and low to taller than wide.

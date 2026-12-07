@@ -16,7 +16,7 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
-  font-size: var(--text-body);
+  font-size: var(--size-body);
   font-weight: var(--weight-book);
   font-synthesis: none;
   letter-spacing: var(--tracking-display);

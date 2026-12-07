@@ -41,8 +41,10 @@ if (!figure) throw new Error(`No figure "${name}". Expected src/figures/${name}.
   figcaption {
     margin-top: var(--space-4);
     font-family: var(--font-label);
-    font-size: var(--text-label);
+    color: var(--text-dim);
+    font-size: var(--size-caption);
     letter-spacing: var(--tracking-label);
     line-height: var(--leading-normal);
+    transition: color var(--surface-fade);
   }
 </style>

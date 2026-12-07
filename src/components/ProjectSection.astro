@@ -4,13 +4,15 @@ import Figure from './Figure.astro';
 
 interface Props {
   title: string;
+  /** Second part of the title, dimmed: title="Short list," titleRest="big pilot." */
+  titleRest?: string;
   /** File name in src/figures/, without .ts. */
   figure: string;
   /** "Fig. 01 Title. One or two sentences." */
   caption: string;
 }
 
-const { title, figure, caption } = Astro.props;
+const { title, titleRest, figure, caption } = Astro.props;
 
 // MDX puts <Read> inside the paragraph before it, unless there is an empty line in between.
 // A button and a panel are not allowed in a paragraph, so take the detail out and place it here.
@@ -23,8 +25,8 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
 <section>
   <div class="text">
     <p class="number" aria-hidden="true"></p>
-    <h2>{title}</h2>
-    <div class="body" set:html={body} />
+    <h2>{title}{titleRest && <>{' '}<span>{titleRest}</span></>}</h2>
+    <div class="lede" set:html={body} />
     {
       detailHtml.trim() && (
         <>
@@ -122,15 +124,22 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
     aspect-ratio: auto;
   }
 
+  /* Fade with the page background. */
   .number,
-  h2 {
-    font-size: var(--text-h2);
-    font-weight: var(--weight-medium);
-    letter-spacing: var(--tracking-display);
+  h2,
+  h2 span,
+  .lede,
+  .body,
+  .text :global(strong) {
+    transition: color var(--surface-fade);
   }
 
   .number {
-    color: var(--project-accent);
+    margin-bottom: var(--space-4);
+    color: var(--text-dim);
+    font-size: var(--size-eyebrow);
+    letter-spacing: var(--tracking-label);
+    line-height: var(--leading-normal);
   }
 
   .number::before {
@@ -139,8 +148,38 @@ const detailHtml = detail.includes('<p') || !detail.trim() ? detail : `<p>${deta
 
   h2 {
     margin-bottom: var(--section-body-gap);
+    color: var(--text-strong);
+    font-size: var(--size-title);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-display);
   }
 
+  h2 span {
+    color: var(--text-dim);
+  }
+
+  .lede,
+  .body {
+    letter-spacing: var(--tracking-display);
+  }
+
+  .lede {
+    color: var(--text-lede);
+    font-size: var(--size-lede);
+  }
+
+  .body {
+    color: var(--text-body);
+    font-size: var(--size-body);
+  }
+
+  /* **bold** in the MDX */
+  .text :global(strong) {
+    color: var(--text-strong);
+    font-weight: var(--weight-extrabold);
+  }
+
+  .lede :global(p + p),
   .body :global(p + p) {
     margin-top: 1lh;
   }
