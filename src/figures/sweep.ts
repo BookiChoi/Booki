@@ -1,4 +1,4 @@
-import { LATE_NIGHT_SHARE, SMALLEST_LATE_NIGHT_GAP } from '../data/yellow-cap';
+import { LATE_NIGHT_GAP, LATE_NIGHT_SHARE, SMALLEST_LATE_NIGHT_GAP } from '../data/yellow-cap';
 import { clamp01, easeOutCubic, lerp } from '../lib/canvas/easing';
 import { defineFigure } from '../lib/canvas/figure';
 
@@ -30,23 +30,15 @@ const YEAR_STARTS = MONTHS.map(({ year }, i) => i === 0 || MONTHS[i - 1].year !=
 // One scale for both fleets, %.
 const LOW = 10;
 const HIGH = 30;
-const GUIDES = [
-  { share: 30, label: '30%' },
-  { share: 25, label: '25%' },
-  { share: 20, label: '20%' },
-  { share: 15, label: '15%' },
-];
+const GUIDES = [30, 25, 20, 15]; // dashed
 
-/** Readout of each month: weekend minus weekday, from the table, one decimal. */
-const GAPS = MONTHS.map(({ shares }) =>
-  shares.map(([weekday, weekend]) => `${(weekend - weekday).toFixed(1)} PTS`),
-);
+// Readout: the gap over the twelve months together, as verified. Not a gap per month.
+const GAPS = [`+${LATE_NIGHT_GAP.yellowCab} PTS`, `+${LATE_NIGHT_GAP.apps} PTS`];
 const COUNTS = Array.from(
   { length: COUNT + 1 },
   (_, n) => `${String(n).padStart(2, '0')} / ${COUNT}`,
 );
-const NO_VALUE = '—';
-const KEYS = ['MONTHS', 'CAB GAP', 'APP GAP', 'LATE NIGHT'];
+const KEYS = ['MONTHS', 'CAB GAP', 'UBER / LYFT GAP', 'LATE NIGHT'];
 const LATE_NIGHT = '10 PM – 5 AM';
 const LEGEND = ['YELLOW CAB', 'UBER / LYFT']; // which line is which, right of the readout
 const APP_ALPHA = 0.8;
@@ -85,7 +77,7 @@ function readTokens() {
 export default defineFigure({
   // The same numbers as LATE_NIGHT_SHARE, in words.
   ariaLabel:
-    'Twelve months, October 2025 to September 2026. In each month two vertical lines run from the weekday share of late-night rides, 10 p.m. to 5 a.m., up to the weekend share. Yellow cabs: 13.0 to 15.9% on weekdays, 25.6 to 29.3% on weekends. Uber and Lyft: 16.2 to 18.5% on weekdays, 26.3 to 28.5% on weekends. The weekend share is higher in all twelve months. The smallest yellow cab gap is December, 10.1 points.',
+    'Twelve months, October 2025 to September 2026. In each month two vertical lines run from the weekday share of late-night rides, 10 p.m. to 5 a.m., up to the weekend share. Yellow cabs: 13.0 to 15.9% on weekdays, 25.6 to 29.3% on weekends. Uber and Lyft: 16.2 to 18.5% on weekdays, 26.3 to 28.5% on weekends. The weekend share is higher in all twelve months. Over the twelve months together the gap is 13.12 points for yellow cabs and 10.16 for Uber and Lyft. The smallest yellow cab gap is December.',
   // The readout, the guides and the months fade in. After that it runs in rounds, without an end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
 
@@ -101,23 +93,28 @@ export default defineFigure({
     const top = Math.round(textSize * 4 + space2 * 3 + space5) + 0.5; // 30%, below the readout
     const base = Math.round(height - textSize * 2 - space2 * 2 - space1) + 0.5; // 10%; months below
     const y = (share: number) => lerp(base, top, (share - LOW) / (HIGH - LOW));
-    const column = width / COUNT;
+    // Share labels on the left edge, the months right of them.
+    const left = Math.ceil(measure.measureText(`${HIGH}%`).width - tokens.tracking + space2);
+    const column = (width - left) / COUNT;
+    const pair = left + column / 2; // middle of the first month
     const apart = Math.max(DOT + 1, Math.min(column * 0.12, space2 * 1.5)); // a line from the middle
 
     return {
       ...tokens,
       width,
+      left,
       top,
       base,
       column,
       // Per month and fleet: x of the line, y of its weekday and of its weekend dot.
       lineX: MONTHS.flatMap((_, i) =>
-        [-1, 1].map((side) => Math.round((i + 0.5) * column + side * apart)),
+        [-1, 1].map((side) => Math.round(left + (i + 0.5) * column + side * apart)),
       ),
       weekdayY: MONTHS.flatMap(({ shares }) => shares.map(([weekday]) => y(weekday))),
       weekendY: MONTHS.flatMap(({ shares }) => shares.map(([, weekend]) => y(weekend))),
-      guideY: GUIDES.map(({ share }) => Math.round(y(share)) + 0.5),
-      // WEEKEND above and WEEKDAY below the dots of the first month.
+      guideY: GUIDES.map((share) => Math.round(y(share)) + 0.5),
+      pair,
+      // WEEKEND above the weekend dots of the first month, WEEKDAY below its weekday dots.
       weekendLabelY: y(Math.max(...MONTHS[0].shares.map(([, weekend]) => weekend))) - DOT - space2,
       weekdayLabelY:
         y(Math.min(...MONTHS[0].shares.map(([weekday]) => weekday))) + DOT + space2 + textSize * 0.72,
@@ -137,7 +134,7 @@ export default defineFigure({
   },
 
   draw(ctx, state, { progress, idle, colors }) {
-    const { width, top, base, column, lineX, weekdayY, weekendY, guideY } = state;
+    const { width, left, top, base, column, lineX, weekdayY, weekendY, guideY } = state;
     const { textSize, tracking, space1, space2, roomy } = state;
     const shown = easeOutCubic(progress.enter);
     const still = progress.enter === 1 && idle === 0; // reduced motion: all twelve months
@@ -152,25 +149,27 @@ export default defineFigure({
     // Scale: the 10% line, and dashed guides above it.
     ctx.strokeStyle = ctx.fillStyle = colors.dim;
     ctx.globalAlpha = shown;
-    ctx.fillRect(0, base - 0.5, width, 1);
-    ctx.textAlign = 'right';
-    ctx.globalAlpha = shown * 0.45;
-    ctx.fillText(`${LOW}%`, width + tracking, base - space2); // tracking follows the last letter too
-    ctx.setLineDash(state.dash);
+    ctx.fillRect(left, base - 0.5, width - left, 1);
+    const capMiddle = textSize * 0.36; // from the baseline of a label to the middle of its capitals
+    ctx.fillText(`${LOW}%`, 0, base + capMiddle);
     for (let i = 0; i < GUIDES.length; i++) {
-      ctx.beginPath();
-      ctx.moveTo(0, guideY[i]);
-      ctx.lineTo(width, guideY[i]);
-      ctx.stroke();
-      if (roomy || i === 0) ctx.fillText(GUIDES[i].label, width + tracking, guideY[i] - space2);
+      if (roomy || i === 0) ctx.fillText(`${GUIDES[i]}%`, 0, guideY[i] + capMiddle);
     }
+    ctx.globalAlpha = shown * 0.45;
+    ctx.setLineDash(state.dash);
+    ctx.beginPath();
+    for (let i = 0; i < GUIDES.length; i++) {
+      ctx.moveTo(left, guideY[i]);
+      ctx.lineTo(width, guideY[i]);
+    }
+    ctx.stroke();
     ctx.setLineDash(state.solid);
 
     // Months, and each year once. The month of the readout is bright.
     ctx.textAlign = 'center';
     const monthY = base + space2 + textSize * 0.72;
     for (let i = 0; i < COUNT; i++) {
-      const x = (i + 0.5) * column + tracking / 2;
+      const x = left + (i + 0.5) * column + tracking / 2;
       const isCurrent = i === reached - 1;
       ctx.fillStyle = isCurrent ? colors.ink : colors.dim;
       ctx.globalAlpha = shown;
@@ -188,7 +187,7 @@ export default defineFigure({
       ctx.fillStyle = colors.ink;
       ctx.globalAlpha =
         shown * 0.35 * clamp01(time / SCAN_FADE) * clamp01((SCAN - time) / SCAN_FADE);
-      ctx.fillRect(Math.round((time / SCAN) * width), top, 1, base - top);
+      ctx.fillRect(Math.round(left + (time / SCAN) * (width - left)), top, 1, base - top);
     }
 
     // Per month, two lines from the weekday dot (open) up to the weekend dot (filled).
@@ -196,8 +195,8 @@ export default defineFigure({
       const since = time - (i + 0.5) * PER_MONTH; // s since the scan line reached the month
       if (since <= 0) break;
       const grown = easeOutCubic(clamp01(since / GROW));
-      const left = 1 - clamp01((time - FADE_AT - i * FADE_STEP) / FADE);
-      if (left === 0) continue;
+      const kept = 1 - clamp01((time - FADE_AT - i * FADE_STEP) / FADE);
+      if (kept === 0) continue;
       const appear = clamp01(since / (GROW / 2));
 
       for (let fleet = 0; fleet < FLEETS; fleet++) {
@@ -208,7 +207,7 @@ export default defineFigure({
         const isCab = fleet === CAB;
         ctx.strokeStyle = ctx.fillStyle = isCab ? colors.accent : colors.ink;
         // The weakest month of the cabs is a little dimmer.
-        ctx.globalAlpha = shown * left * appear * (!isCab ? APP_ALPHA : i === WEAKEST ? 0.55 : 1);
+        ctx.globalAlpha = shown * kept * appear * (!isCab ? APP_ALPHA : i === WEAKEST ? 0.55 : 1);
         ctx.beginPath();
         ctx.arc(x, from, DOT - 0.5, 0, Math.PI * 2);
         ctx.stroke();
@@ -221,16 +220,18 @@ export default defineFigure({
       // Notes: what the two dots are, at the first month; the weakest month.
       if (i === 0 && roomy) {
         ctx.fillStyle = colors.dim;
-        ctx.globalAlpha = shown * left * appear;
-        ctx.fillText('WEEKDAY', 0, state.weekdayLabelY);
-        ctx.globalAlpha = shown * left * clamp01(since / GROW - 0.5) * 2;
-        ctx.fillText('WEEKEND', 0, state.weekendLabelY);
+        ctx.textAlign = 'center';
+        ctx.globalAlpha = shown * kept * appear;
+        ctx.fillText('WEEKDAY', state.pair + tracking / 2, state.weekdayLabelY);
+        ctx.globalAlpha = shown * kept * clamp01(since / GROW - 0.5) * 2;
+        ctx.fillText('WEEKEND', state.pair + tracking / 2, state.weekendLabelY);
+        ctx.textAlign = 'left';
       }
       if (i === WEAKEST && roomy) {
         const x = lineX[i * FLEETS + CAB];
         const labelY = base - space2 - 0.5;
         ctx.fillStyle = colors.dim;
-        ctx.globalAlpha = shown * left * grown;
+        ctx.globalAlpha = shown * kept * grown;
         const leaderY = weekdayY[i * FLEETS + CAB] + DOT + space1;
         ctx.fillRect(x - 0.5, leaderY, 1, labelY - textSize - space1 - leaderY);
         ctx.fillStyle = colors.ink;
@@ -259,13 +260,7 @@ export default defineFigure({
       ctx.fillText(KEYS[line], 0, lineY);
       ctx.fillStyle = colors.ink;
       ctx.fillText(
-        line === 0
-          ? COUNTS[reached]
-          : line === 3
-            ? LATE_NIGHT
-            : reached === 0
-              ? NO_VALUE
-              : GAPS[reached - 1][line - 1],
+        line === 0 ? COUNTS[reached] : line === 3 ? LATE_NIGHT : GAPS[line - 1],
         state.keyWidth,
         lineY,
       );

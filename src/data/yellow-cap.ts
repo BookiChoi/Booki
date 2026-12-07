@@ -76,3 +76,35 @@ export const LATE_NIGHT_SHARE = [
 
 /** The month with the smallest yellow cab gap between weekend and weekday, in points. */
 export const SMALLEST_LATE_NIGHT_GAP = { month: '2025-12', points: 10.08 } as const;
+
+/**
+ * The gap between the weekend and the weekday share of late-night rides, in points, over the
+ * twelve months together.
+ * Source: outputs/q3, pooled result.
+ */
+export const LATE_NIGHT_GAP = { yellowCab: 13.12, apps: 10.16 } as const;
+
+/**
+ * Rides that start or end in the toll zone of lower Manhattan, and all valid rides, January to
+ * September of the year before the toll (it started in January 2025) and of the year after.
+ * `share` is the share of rides in the zone, %.
+ * Source: q4_share_results.csv.
+ */
+export const TOLL_ZONE_RIDES = [
+  { fleet: YELLOW_CAB, year: 2024, inZone: 21_879_062, all: 29_706_150, share: 73.65 },
+  { fleet: YELLOW_CAB, year: 2026, inZone: 23_901_494, all: 33_351_811, share: 71.66 },
+  { fleet: APPS, year: 2024, inZone: 59_413_766, all: 171_045_361, share: 34.74 },
+  { fleet: APPS, year: 2026, inZone: 55_057_545, all: 180_655_562, share: 30.48 },
+] as const;
+
+/**
+ * Validation of the analysis: checks run by a separate checker and how many fell outside
+ * tolerance; main objections of the critic and what became of them. As in the copy of section 007.
+ */
+export const VALIDATION = {
+  checks: 775,
+  outsideTolerance: 0,
+  objections: 8,
+  accepted: 7,
+  partlyAccepted: 1,
+} as const;

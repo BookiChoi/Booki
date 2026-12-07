@@ -42,12 +42,10 @@ const NUMBERS: number[] = [];
 for (let point = LOW; point <= HIGH; point += NUMBER_EVERY) NUMBERS.push(point);
 const UNIT_LABEL = 'POINTS VS. USUAL TOP 5';
 
-// Rows, px in a figure of REFERENCE height (the figure in a 1920 x 1080 window). They scale with
-// the height of the figure.
-const REFERENCE = 902;
-const ROW_GAP = 72; // within a group
-const GROUP_GAP = 120; // from the last row of a group to the first of the next
-const HEADER_GAP = 40; // from the name of a group to its first row
+// Rows, as shares of the height between the readout and the axis.
+const ROW_GAP = 0.2; // within a group
+const GROUP_GAP = 0.3; // from the last row of a group to the first of the next
+const HEADER_GAP = 0.06; // from the name of a group to its first row
 
 const TRACK_ALPHA = 0.15;
 const TRACK_TICK_ALPHA = 0.3;
@@ -88,6 +86,7 @@ function readTokens() {
     space1: px('--space-1'),
     space2: px('--space-2'),
     space3: px('--space-3'),
+    space4: px('--space-4'),
     space5: px('--space-5'),
   };
 }
@@ -101,7 +100,7 @@ export default defineFigure({
 
   setup({ width, height }) {
     const tokens = readTokens();
-    const { textSize, tracking, space1, space2, space3, space5 } = tokens;
+    const { textSize, tracking, space1, space2, space3, space4, space5 } = tokens;
     const measure = document.createElement('canvas').getContext('2d')!;
     measure.font = tokens.font;
     measure.letterSpacing = `${tracking}px`;
@@ -126,25 +125,28 @@ export default defineFigure({
     const x = (point: number) => left + (point - LOW) * unit;
     const zeroX = Math.round(x(0)) + 0.5;
 
-    // Top to bottom: readout, "USUAL", the rows, the axis with its numbers and its unit. The rows
-    // sit in the middle of the space between "USUAL" and the axis.
-    const top = textSize * 3 + space2 * 2 + space5; // below the readout and "USUAL"
+    // Top to bottom: readout, the rows, the axis with its numbers and its unit. The rows, with
+    // the name of the first group, sit in the middle of the space between readout and axis.
+    const top = textSize * 2 + space2 + space5; // below the readout
     const axisY = Math.round(height - space1 * 4 - textSize * 2);
-    const block = HEADER_GAP + ROW_GAP * (ROWS.length - GROUPS.length) + GROUP_GAP;
-    const scale = Math.min(height / REFERENCE, (axisY - top - space2) / block);
+    const plot = axisY - top;
+    const headerGap = Math.max(HEADER_GAP * plot, textSize + space1);
+    const block = headerGap + (ROW_GAP * (ROWS.length - GROUPS.length) + GROUP_GAP) * plot;
     const rowY: number[] = [];
     const groupY: number[] = [];
-    let at = top + (axisY - top - block * scale) / 2;
+    let at = top + (plot - block) / 2;
     for (let row = 0; row < ROWS.length; row++) {
       if (row % GROUP_SIZE === 0) {
-        if (row) at += GROUP_GAP * scale - HEADER_GAP * scale;
+        if (row) at += GROUP_GAP * plot - headerGap;
         groupY.push(at + cap / 2);
-        at += HEADER_GAP * scale;
+        at += headerGap;
       } else {
-        at += ROW_GAP * scale;
+        at += ROW_GAP * plot;
       }
       rowY.push(Math.round(at) + 0.5);
     }
+    // "USUAL" sits above the name of the first group; the zero line starts below it.
+    const usualY = Math.max(groupY[0] - cap - space4, top + cap);
 
     // Ticks of a track: [x, half height], taller at the numbers.
     const ticks: number[] = [];
@@ -161,7 +163,7 @@ export default defineFigure({
       right: x(HIGH),
       unit,
       zeroX,
-      top,
+      usualY,
       axisY,
       rowY,
       groupY,
@@ -171,13 +173,13 @@ export default defineFigure({
       unitX: x(LOW) - widthOf(signed(LOW, 0)) / 2, // in line with the first number
       valueWidth: valueRoom - KNOT - space2,
       keyWidth: widest(READOUT.map(([key]) => key)) + space5,
-      sag: Math.min(space5, ROW_GAP * scale * 0.25), // how far a slack string hangs
+      sag: Math.min(space5, ROW_GAP * plot * 0.25), // how far a slack string hangs
       values: ROWS.map(() => ({ hundredths: NaN, text: '' })),
     };
   },
 
   draw(ctx, state, { progress, idle, colors }) {
-    const { width, cap, left, right, unit, zeroX, top, axisY, rowY, ticks, sag, values } = state;
+    const { width, cap, left, right, unit, zeroX, usualY, axisY, rowY, ticks, sag, values } = state;
     const { textSize, tracking, space1, space2 } = state;
     const shown = easeOutCubic(progress.enter);
     const still = progress.enter === 1 && idle === 0; // reduced motion: all taut
@@ -194,9 +196,9 @@ export default defineFigure({
       drawGridLine(ctx, state.numberX[i], width, axisY, space1);
     }
     ctx.fillStyle = colors.dim;
-    ctx.fillRect(zeroX - 0.5, top, 1, axisY - top);
+    ctx.fillRect(zeroX - 0.5, usualY + space2, 1, axisY - usualY - space2);
     ctx.textAlign = 'center';
-    ctx.fillText('USUAL', zeroX + tracking / 2, top - space2); // tracking follows the last letter too
+    ctx.fillText('USUAL', zeroX + tracking / 2, usualY); // tracking follows the last letter too
 
     // Axis: a mark and a number every two points, the unit below them.
     ctx.fillStyle = colors.ink;

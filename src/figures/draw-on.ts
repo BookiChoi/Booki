@@ -26,8 +26,9 @@ const TOP_FIVE_ROW = TABLE.findIndex(([rank]) => rank === TOP_FIVE);
 
 // The story is in the first ranks, so they get more than their share of the width: the scale is
 // linear up to BREAK and linear after it, with a mark on the axis where it changes.
-const BREAK = 40; // rank
-const BREAK_AT = 0.55; // share of the plot width left of it
+// It changes at a rank of the table, so that every corner of a curve is a point of the data.
+const BREAK = 50; // rank
+const BREAK_AT = 0.58; // share of the plot width left of it
 const BREAK_LABEL = `SCALE CHANGES AT ${BREAK}`;
 
 /** Place of a rank on the X axis, 0 to 1. */
@@ -49,11 +50,8 @@ function shareAt(rank: number, column: Fleet) {
   return lerp(TABLE[i - 1][column], TABLE[i][column], (rank - fromRank) / (toRank - fromRank));
 }
 
-// Corners of the curves: the rows of the table, and the rank where the scale changes (a straight
-// line in the data has a corner there on screen).
-const CORNERS = [...TABLE.map(([rank]) => rank).filter((rank) => rank >= FIRST), BREAK].sort(
-  (a, b) => a - b,
-);
+// Corners of the curves: the rows of the table.
+const CORNERS = TABLE.map(([rank]) => rank).filter((rank) => rank >= FIRST);
 
 const SERIES = [
   { label: 'YELLOW CAB', column: YELLOW_CAB, at80: ZONES_FOR_80[YELLOW_CAB], labelRank: 10 },
@@ -67,7 +65,7 @@ const TOP_FIVE_LABELS = SERIES.map(({ column }) => `${TABLE[TOP_FIVE_ROW][column
 const TOP_FIVE_TITLE = `TOP ${TOP_FIVE} ZONES`;
 
 // Rank labels under the axis, true ranks only. In a narrow figure the last ones go first.
-const TICKS = [36, 128, FIRST, LAST, 5, 10, 17, 60];
+const TICKS = [36, 128, FIRST, LAST, 5, 10, 17, BREAK];
 const SHARE_LABELS = [0, 50, 80, 100]; // %, on the left edge
 const GUIDES = [50, 80]; // %, dashed
 const GRID_EVERY = 10; // %
@@ -109,7 +107,7 @@ function readTokens() {
 
 export default defineFigure({
   ariaLabel:
-    'Two curves of cumulative pickup share by zone rank, from rank 1 to 263. The yellow cab curve rises fast: its top five zones hold 19.64% and it passes 80% at 36 zones. The Uber and Lyft curve rises slowly: its top five zones hold 7.17% and it passes 80% at 128 zones. The scale of the ranks changes at rank 40, to give the first ranks more room.',
+    'Two curves of cumulative pickup share by zone rank, from rank 1 to 263. The yellow cab curve rises fast: its top five zones hold 19.64% and it passes 80% at 36 zones. The Uber and Lyft curve rises slowly: its top five zones hold 7.17% and it passes 80% at 128 zones. The scale of the ranks changes at rank 50, to give the first ranks more room.',
   // The readout, the grid and the axes fade in. After that the drawing runs in rounds, without an
   // end.
   durations: { enter: 500, build: 0, event: 0, settle: 0 },
