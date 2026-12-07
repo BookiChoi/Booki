@@ -23,7 +23,7 @@ Exists now:
 
 - `src/pages/index.astro`: landing page: hero, then the project list
 - `src/layouts/Layout.astro`: shared page shell (head, global styles, header, cursor)
-- `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`
+- `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`; on project detail pages also `( PROJECTS )`, left of `( ABOUT )`, which opens the landing page on the project list (`#projects`), not the hero. Same style and cursor rules as `( ABOUT )`
 - `src/components/LandingHero.astro`: "Booki"
 - `src/pages/about.astro`: About page. The copy is in `src/content/about.md` (final; paragraphs separated by an empty line). Edit the text only there.
 - `src/pages/projects/[slug].astro`: project detail page, one per collection entry: hero, then the sections from the MDX body. Also the project colour → black switch

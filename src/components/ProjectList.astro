@@ -7,7 +7,7 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
 const TILTS = 5; // --card-tilt-1 to --card-tilt-5
 ---
 
-<section class="project-list" aria-label="Projects">
+<section class="project-list" id="projects" aria-label="Projects">
   <ul class="track">
     {
       projects.map(({ id, data }, index) => (
