@@ -22,12 +22,13 @@ Agents start the dev server in the background: `pnpm astro dev --background` (se
 Exists now:
 
 - `src/pages/index.astro`: landing page: hero, then the project list
-- `src/layouts/Layout.astro`: shared page shell (head, global styles, header, cursor). The head has the page title (`<title> | Booki Choi`, or the site title on the landing page), the canonical URL and the link preview meta: the site default title and description, or on detail pages the project title and the first sentence of the first result
+- `src/layouts/Layout.astro`: shared page shell (head, global styles, header, cursor). The head has the page title (`<title> | Booki Choi`, or the site title on the landing page), the canonical URL and the link preview meta: the site default title and description, or on detail pages `share` from the frontmatter with `public/og/<slug>.png`. The search description of a detail page is the first sentence of its first result
 - `src/components/Header.astro`: top chrome, `▲` and `( ABOUT )`; on project detail pages also `( PROJECTS )`, left of `( ABOUT )`; on About `( EMAIL )` `( LINKEDIN )` `( GITHUB )` `( RESUME )` `( PROJECTS )` replace `( ABOUT )` (the contact links are in this file). Links that do not fit next to the logo wrap right aligned below it, and the About text starts below them. `( PROJECTS )` opens the landing page on the project list (`#projects`), not the hero. Same style and cursor rules as `( ABOUT )`
 - `src/components/LandingHero.astro`: "Booki"
 - `src/pages/about.astro`: About page. The copy is in `src/content/about.md` (final; paragraphs separated by an empty line). Edit the text only there.
 - `src/components/AboutSide.astro`: right column of About, `( TIMELINE )` and `( SKILLS )`. The text is at the top of the file
 - `public/og.png`: link preview image, 1200×627: a screenshot of the landing hero. Take it again when the hero changes
+- `public/og/<slug>.png`: link preview image of each detail page, 1200×627: a screenshot of its hero without the cursor. Take it again when the hero changes
 - `public/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`: the `▲` of the header in `--color-ink` on `--color-white`. The files cannot read tokens: when a colour changes, make all three again
 - `public/robots.txt`: points to the sitemap, which `@astrojs/sitemap` writes at build time
 - `src/pages/404.astro`: page for addresses that do not exist, in the style of the landing, with a link to the project list. `noindex`
@@ -35,8 +36,9 @@ Exists now:
 - `public/CNAME`: the custom domain, `booki.works`
 - `public/resume.pdf`: the resume that `( RESUME )` opens. To update it, replace the file and keep the name
 - `src/pages/projects/[slug].astro`: project detail page, one per collection entry: hero, then the sections from the MDX body. Also the project colour → black switch
-- `src/components/ProjectHero.astro`: detail hero: index, title
+- `src/components/ProjectHero.astro`: detail hero: index, title, tools line
 - `src/components/ProjectSection.astro`, `src/components/Read.astro`, `src/components/Pull.astro`, `src/components/Credit.astro`: `<Section>`, `<Read>`, `<Pull>` and `<Credit>` in the project MDX files (no import needed)
+- `src/components/CodeSnippet.astro`, `src/components/CodeModal.astro`: what `( CODE )` shows for a section, and the dialog it opens in (one per detail page, in the `overlay` slot of the layout)
 - `src/components/ProjectList.astro`: project card carousel, and the white → black switch
 - `src/content.config.ts`, `src/content/projects/<slug>.mdx`: the projects collection (placeholder text and categories so far)
 - `src/assets/cards/`: one card PNG per project, referenced from `card` in the frontmatter
@@ -45,6 +47,7 @@ Exists now:
 - `src/lib/canvas/`: shared canvas runtime: `figure.ts` (what a figure defines), `runtime.ts` (loop, visibility, size, the pointer for figures with `pointer: true`), `easing.ts`, `grid.ts` (grid lines that fade at the edges), `label.ts` (label tokens and the HUD readout, used by the Netflix, Airbnb and Online Retail figures)
 - `src/figures/`: one file per figure, found by file name, no registration. `demo.ts` is an example, not site content.
 - `src/data/`: verified numbers for the figures, one file per project (`yellow-cap.ts`, `netflix.ts`, `airbnb.ts`, `online-retail.ts`). Figures import their data from here and add no other number.
+- `src/data/code/<slug>.ts`: the snippets behind `( CODE )`, keyed by the `figure` of the section, copied verbatim from BA-Portfolio. `src/lib/snippet.ts` has their type, the commit they come from and the GitHub links
 - `src/pages/dev/[page].astro`: `/dev/figures` shows every figure in every project colour. Dev server only; not in the build.
 - `src/lib/ink-mask.ts`: hit test between the cursor dot and the actual letter shapes
 - `src/styles/tokens.css`: the tokens the site uses, and the source of truth. Copied from `docs/design/tokens.css`, which stays as the original draft.
@@ -135,7 +138,7 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 - `▲` and `( ABOUT )` on black pages: the dot keeps its colour, the part of the text under it turns #000000, and the rest takes the hover colour (#FF3E21 on the project list, where the dot is white, `--project-accent` on detail pages). Set by the `data-surface="dark"` tokens.
 - `▲` and `( ABOUT )` on the detail hero: dot and text are both `--project-fg`; only the part of the text under the dot turns `--project-bg`.
 - About text, and the timeline and skills next to it: same ink hit test. The dot stays #000000 and the part of the text under it turns `--cursor-text-overlap-color` (#FFFFFF); the rest keeps its colour. A target can override `--cursor-hover-text` and `--cursor-overlap-color` in its own styles.
-- `( READ )` / `( CLOSE )`: same as the header links on black pages. The part under the dot turns #000000, the rest `--project-accent`.
+- `( READ )` / `( CODE )` / `( CLOSE )`: same as the header links on black pages. The part under the dot turns #000000, the rest `--project-accent`.
 - Project list cards: no cursor effect; the card reacts instead. The white difference dot inverts the card and its text under it, so both stay readable.
 - `cursor: none` + one `position: fixed` element moved with `transform` in rAF. Disable on touch devices (`pointer: coarse`).
 
@@ -149,11 +152,12 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 
 ## Project detail page
 
+- Tools line: `tools` in the frontmatter, bottom left of the hero in label size. Only tools the analysis repo really uses.
 - Hero: title from `heroTitle` in the frontmatter (with `\n` for a line break), or `title` if it is not set; index from `order`. No category label (owner). No entrance animation.
 - The page snaps like the landing: the hero and each section are one full screen (CSS `scroll-snap-type: y mandatory` with `scroll-snap-stop: always` in `[slug].astro`). One wheel or trackpad gesture moves exactly one screen: a wheel guard in the same file moves one screen on the first wheel input above a small threshold, ignores wheel input for 700ms, and after that ignores the decaying deltas of trackpad inertia until a delta rises again; if a move does not scroll the page within 1s, the guard turns itself off and the CSS snap takes over. A section taller than the window (`( READ )` open in a low window) scrolls inside first, by wheel, trackpad and keys: the scroll stops at its bottom (or top, going up), also in the middle of a fling, and only a new gesture goes to the next screen. Going up into such a section shows its end first. No snap and no guard below 1024px or with reduced motion. Text and figure scroll together; no pinning, no scroll-scrubbing.
 - **Content rule: a section must fit one screen, also with `( READ )` open.** Result: 1–3 sentences. `<Read>`: 2–3 short paragraphs, then one `<Pull>` and one `<Credit>`. The dev server warns in the browser console when a section is taller than the window. Check 1440×760 and 1920×960 (a real browser window), 1440×900 and 1920×1080. In a low window (under 800px high or flatter than 16:9) the figure gets smaller and the `--section-*` spacing tighter (media query in `tokens.css`); the text size stays.
 - Hero → sections: when the first section passes half the viewport, the background fades to black (`--surface-fade`), and the header and cursor take `--project-accent`. Instant with reduced motion.
-- Each section: number `001` with the `( READ )` label on the same baseline, at the right edge of the text column; then title and result; figure on the right with a caption below. The number is automatic. In MDX:
+- Each section: number `001` with the `( CODE )` and `( READ )` labels on the same baseline, at the right edge of the text column; then title and result; figure on the right with a caption below. The number is automatic. In MDX:
   ```mdx
   <Section title="Short list," titleRest="big pilot." figure="demo" caption="Fig. 01 Title. One sentence.">
     Result in one to three sentences, with the **key number** in bold.
@@ -174,6 +178,11 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
   7. `<Credit>`: the source, 24px below `<Pull>` (16px in a low window). 12px, `--text-dim`. Links to the source and its licence in the same colour, underlined.
   8. Caption: 12px, `Fig. 0X Title.` in `--text-strong`, the rest in `--text-dim` (split automatically after the title). Lines of at most `--caption-measure`.
 - `( READ )` is a button, not a link: it opens the `<Read>` text below the result and becomes `( CLOSE )` (`--read-duration`, instant with reduced motion). The figure does not move while text and figure are side by side. No `<Read>`, no label.
+- `( CODE )` opens a dialog with the code that computed the result of that section: one plain sentence, one snippet, and a link to those lines on GitHub.
+  - Snippets are verbatim, at most about 25 lines. Only whole lines may be left out, marked `# ...`. The first line shown is our comment with file and lines. Never invent or edit code. The sentence says only what the lines shown do.
+  - Links go to the pinned commit, not to `main`, so the line numbers stay right. When the commit changes, copy every snippet again.
+  - A section without one computing snippet (a question, advice, limits) has no entry and no `( CODE )`.
+  - Esc, `( CLOSE )` or a click outside closes it. The focus stays inside and goes back to the button. The page behind is `inert` and does not scroll. Fades with `--read-duration`, instant with reduced motion.
 - Figure size/position in Figma is approximate. Implemented as: the whole area right of the 486px text column, to the page inset, and from the top of the section number down to the caption. No fixed ratio: the figure grows with the window height. Only when stacked (below 1024px) it is 16:9 (`--figure-ratio`).
 - A figure draws from edge to edge of its canvas, with its left edge in line with the caption, and must work in any ratio, from wide and low to taller than wide.
 - Caption format: `Fig. 0X Title. One or two sentences.` The caption is DOM text, not canvas text.

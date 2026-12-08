@@ -12,24 +12,26 @@ interface Props {
   project?: string;
   /** Background of the page. Light if not set, the project colour if `project` is set. */
   surface?: 'dark' | 'project';
+  /** Link preview, if it differs from the site default. `image`: 1200x627, path in public/. */
+  share?: { title: string; description: string; image: string };
   /** Keep the page out of search results: the 404 page. */
   noindex?: boolean;
 }
 
+const siteTitle = 'Booki works. Proof attached.';
 const {
   title,
   description = 'Check what Booki did.',
   project,
   surface = project && 'project',
+  share = { title: siteTitle, description, image: 'og.png' },
   noindex = false,
 } = Astro.props;
 const base = import.meta.env.BASE_URL;
 
 // Canonical URL and link previews (LinkedIn, KakaoTalk, Slack). They need absolute URLs.
-const siteTitle = 'Booki works. Proof attached.';
-const shareTitle = project && title ? title : siteTitle;
 const pageUrl = new URL(Astro.url.pathname, Astro.site);
-const shareImage = new URL(`${base}og.png`, Astro.site);
+const shareImage = new URL(`${base}${share.image}`, Astro.site);
 
 // ES Allianz, from public/fonts. Declared here and not in tokens.css, so that the URLs carry the
 // base path in the dev server as well as in the build. Only woff2 is shipped: every browser we
@@ -56,8 +58,8 @@ const fontFaces = FONTS.map(
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={pageUrl} />}
     <meta property="og:type" content="website" />
     {!noindex && <meta property="og:url" content={pageUrl} />}
-    <meta property="og:title" content={shareTitle} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={share.title} />
+    <meta property="og:description" content={share.description} />
     <meta property="og:image" content={shareImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="627" />
@@ -74,6 +76,7 @@ const fontFaces = FONTS.map(
     <main>
       <slot />
     </main>
+    <slot name="overlay" />
     <Cursor />
   </body>
 </html>

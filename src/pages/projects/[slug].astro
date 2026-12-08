@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import { getCollection, render } from 'astro:content';
+import CodeModal from '../../components/CodeModal.astro';
 import ProjectHero from '../../components/ProjectHero.astro';
 import ProjectSection from '../../components/ProjectSection.astro';
 import Credit from '../../components/Credit.astro';
@@ -14,19 +15,25 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 const { project } = Astro.props;
-const { title, heroTitle, order } = project.data;
+const { title, heroTitle, order, tools, share } = project.data;
 const { Content } = await render(project);
 
-// Description for link previews: the first sentence of the first result, without the bold marks.
+// Description for search results: the first sentence of the first result, without the bold marks.
 const [, result = ''] = project.body?.match(/<Section[^>]*>([\s\S]*?)(?:<Read>|<\/Section>)/) ?? [];
 const [description] = result.replaceAll('**', '').trim().match(/^[\s\S]*?[.?!](?=\s|$)/) ?? [];
 ---
 
-<Layout title={title} description={description} project={project.id}>
-  <ProjectHero title={heroTitle ?? title} order={order} />
+<Layout
+  title={title}
+  description={description}
+  project={project.id}
+  share={{ ...share, image: `og/${project.id}.png` }}
+>
+  <ProjectHero title={heroTitle ?? title} order={order} tools={tools} />
   <div class="sections">
     <Content components={{ Section: ProjectSection, Read, Pull, Credit }} />
   </div>
+  <CodeModal slot="overlay" />
 </Layout>
 
 <script>
@@ -50,6 +57,7 @@ const [description] = result.replaceAll('**', '').trim().match(/^[\s\S]*?[.?!](?
   // Keys do the same around a tall section. Other keys, the scrollbar and touch keep the CSS snap.
   // Same condition as the snap below.
   const paged = matchMedia('(width >= 1024px) and (prefers-reduced-motion: no-preference)');
+  const main = document.querySelector('main')!; // inert while the code dialog is open
   const screens = [...document.querySelectorAll<HTMLElement>('main > section, .sections > section')];
   const LOCK = 700; // ms, wheel input ignored after a move
   const EDGE = 300; // ms, the same after the scroll reached the edge of a tall section
@@ -139,7 +147,7 @@ const [description] = result.replaceAll('**', '').trim().match(/^[\s\S]*?[.?!](?
   addEventListener(
     'wheel',
     (event) => {
-      if (native || !paged.matches || event.ctrlKey) return;
+      if (native || main.inert || !paged.matches || event.ctrlKey) return;
       if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
       event.preventDefault();
       const now = performance.now();
@@ -163,7 +171,7 @@ const [description] = result.replaceAll('**', '').trim().match(/^[\s\S]*?[.?!](?
   );
 
   addEventListener('keydown', (event) => {
-    if (native || !paged.matches || event.defaultPrevented) return;
+    if (native || main.inert || !paged.matches || event.defaultPrevented) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const page = innerHeight * PAGE;
     const space = event.key === ' ';

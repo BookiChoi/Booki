@@ -19,6 +19,11 @@ How every new project detail page is made. Yellow Cap is the reference implement
 - Each section must fit one screen with READ open at 1440x760 and 1920x960 (a real browser window), 1440x900 and 1920x1080.
 - Caption: `Fig. 0X Title. One or two sentences.`
 
+## 2b. Code, tools, link preview
+- Per section: find the code in the analysis repo that computes the headline number, and list section -> file:line -> reason for the user's OK. No single computing snippet: no ( CODE ).
+- Copy it verbatim into src/data/code/<project>.ts, then compare it with the pinned commit by script.
+- `tools` and `share` in the frontmatter; public/og/<project>.png (1200x627 screenshot of the hero, no cursor).
+
 ## 3. Figures (follow docs/design/figure-guide.md)
 - Per section: one-sentence message -> pick one verb (no repeats within a project; falling not required; choose what fits the project's colour, data and page) -> user OKs new ideas -> one file in src/figures/<verb>.ts.
 - Shared scale when compared (or label "EACH ROW ON ITS OWN SCALE" when comparing within rows only, with user OK).

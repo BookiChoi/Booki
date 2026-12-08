@@ -1,0 +1,58 @@
+---
+// What ( CODE ) shows for one section. It waits in a <template>; CodeModal.astro copies it into the
+// dialog.
+import { githubUrl, sourceOf, type Snippet } from '../lib/snippet';
+
+interface Props {
+  snippet: Snippet;
+}
+
+const { snippet } = Astro.props;
+const lines = [`# ${sourceOf(snippet)}`, ...snippet.code.split('\n')];
+// Our own lines, not from the file: the source and the marks where lines were left out.
+const isNote = (line: string, index: number) => index === 0 || line.trim() === '# ...';
+---
+
+<template data-code>
+  <p id="code-about">{snippet.about}</p>
+  <pre tabindex="0" role="region" aria-label="Code"><code>{lines.map((line, index) => <Fragment>{index > 0 && '\n'}{isNote(line, index) ? <span>{line}</span> : line}</Fragment>)}</code></pre>
+  <a href={githubUrl(snippet)} target="_blank" rel="noopener">View the full analysis on GitHub</a>
+</template>
+
+<style>
+  p {
+    max-width: var(--read-measure);
+    color: var(--text-strong);
+    font-size: var(--size-lede);
+    letter-spacing: var(--tracking-lede);
+    line-height: var(--leading-lede);
+  }
+
+  /* Long lines scroll sideways: the code is never wrapped. */
+  pre {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: var(--text-body);
+    font-size: var(--size-eyebrow);
+    letter-spacing: var(--tracking-body);
+    line-height: var(--leading-caption);
+  }
+
+  code {
+    font-family: var(--font-sans);
+  }
+
+  span {
+    color: var(--text-dim);
+  }
+
+  a {
+    align-self: start;
+    color: var(--text-body);
+    font-size: var(--size-caption);
+    letter-spacing: var(--tracking-label);
+    line-height: var(--leading-caption);
+    text-decoration: underline;
+  }
+</style>

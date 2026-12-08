@@ -1,5 +1,7 @@
 ---
 // <Section> in the project MDX files: text on the left, figure on the right.
+import type { Snippet } from '../lib/snippet';
+import CodeSnippet from './CodeSnippet.astro';
 import Figure from './Figure.astro';
 
 interface Props {
@@ -13,6 +15,13 @@ interface Props {
 }
 
 const { title, titleRest, figure, caption } = Astro.props;
+
+// The code behind the result, if the project has any for this section: no entry, no ( CODE ).
+const files = import.meta.glob<Record<string, Snippet>>('../data/code/*.ts', {
+  eager: true,
+  import: 'default',
+});
+const snippet = files[`../data/code/${Astro.params.slug}.ts`]?.[figure];
 
 // MDX puts <Read> inside the paragraph before it, unless there is an empty line in between.
 // A button and a panel are not allowed in a paragraph, so take the detail out and place it here.
@@ -28,20 +37,30 @@ const detailId = `read-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   <div class="text">
     <div class="eyebrow">
       <p class="number" aria-hidden="true"></p>
-      {
-        hasDetail && (
-          <button
-            class="label"
-            type="button"
-            aria-expanded="false"
-            aria-controls={detailId}
-            data-cursor-target
-          >
-            ( Read )
-          </button>
-        )
-      }
+      <div class="buttons">
+        {
+          snippet && (
+            <button class="label" type="button" aria-haspopup="dialog" data-cursor-target>
+              ( Code )
+            </button>
+          )
+        }
+        {
+          hasDetail && (
+            <button
+              class="label"
+              type="button"
+              aria-expanded="false"
+              aria-controls={detailId}
+              data-cursor-target
+            >
+              ( Read )
+            </button>
+          )
+        }
+      </div>
     </div>
+    {snippet && <CodeSnippet snippet={snippet} />}
     <h2>{title}{titleRest && <>{' '}<span>{titleRest}</span></>}</h2>
     <div class="lede" set:html={body} />
     {
@@ -149,12 +168,17 @@ const detailId = `read-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     transition: color var(--surface-fade);
   }
 
-  /* The number on the left, ( READ ) on the right. */
+  /* The number on the left, ( CODE ) and ( READ ) on the right. */
   .eyebrow {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     margin-bottom: var(--section-eyebrow-gap);
+  }
+
+  .buttons {
+    display: flex;
+    gap: var(--space-5);
   }
 
   .number {

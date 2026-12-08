@@ -3,9 +3,10 @@ interface Props {
   /** A line break in the text is a line break on the page. */
   title: string;
   order: number;
+  tools: string[];
 }
 
-const { title, order } = Astro.props;
+const { title, order, tools } = Astro.props;
 const base = import.meta.env.BASE_URL;
 ---
 
@@ -20,6 +21,7 @@ const base = import.meta.env.BASE_URL;
 <section>
   <p class="index" data-cursor-target>{String(order).padStart(2, '0')}</p>
   <h1 class:list={{ multiline: title.includes('\n') }} data-cursor-target="title">{title}</h1>
+  <p class="tools label" data-cursor-target>{tools.join(', ')}</p>
 </section>
 
 <style>
@@ -57,5 +59,14 @@ const base = import.meta.env.BASE_URL;
     translate: 0 -50%;
     font-size: var(--text-hero-index);
     letter-spacing: var(--tracking-display);
+  }
+
+  /* Bottom left, in line with the index. */
+  .tools {
+    position: absolute;
+    bottom: var(--chrome-inset);
+    left: var(--page-inset-fluid);
+    max-width: calc(100% - 2 * var(--page-inset-fluid));
+    white-space: normal;
   }
 </style>

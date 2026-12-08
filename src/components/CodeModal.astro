@@ -1,0 +1,164 @@
+---
+// The dialog that ( CODE ) opens, one per detail page. Not a <dialog>: that is drawn above
+// everything else, so the cursor dot would disappear behind it. Closed, the dialog is inert; open,
+// the rest of the page is. Cursor.astro ignores inert targets.
+---
+
+<div class="code-modal" inert>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="code-about">
+    <button class="label" type="button" data-cursor-target>( Close )</button>
+    <div class="content"></div>
+  </div>
+</div>
+
+<script>
+  const modal = document.querySelector<HTMLElement>('.code-modal')!;
+  const content = modal.querySelector<HTMLElement>('.content')!;
+  const closeButton = modal.querySelector('button')!;
+  const page = document.querySelectorAll<HTMLElement>('body > header, body > main');
+  const ARROW = 40; // px, one arrow key press
+  let opener: HTMLElement | undefined;
+  let pressedOutside = false;
+
+  function setOpen(open: boolean) {
+    modal.inert = !open;
+    for (const part of page) part.inert = open;
+  }
+
+  function close() {
+    if (modal.inert) return;
+    setOpen(false);
+    opener?.focus({ preventScroll: true });
+  }
+
+  for (const button of document.querySelectorAll<HTMLElement>('button[aria-haspopup="dialog"]')) {
+    button.addEventListener('click', () => {
+      const snippet = button.closest('section')!.querySelector<HTMLTemplateElement>('[data-code]')!;
+      content.replaceChildren(snippet.content.cloneNode(true));
+      opener = button;
+      setOpen(true);
+      closeButton.focus({ preventScroll: true });
+    });
+  }
+
+  closeButton.addEventListener('click', close);
+
+  // A click outside starts and ends there: selecting code and letting go outside does not close.
+  modal.addEventListener('pointerdown', (event) => {
+    pressedOutside = event.target === modal;
+  });
+  modal.addEventListener('click', (event) => {
+    if (pressedOutside && event.target === modal) close();
+  });
+
+  /** Scroll keys move the code, wherever the focus is. Left alone, they scroll the page behind. */
+  function scrollCode(event: KeyboardEvent) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const code = content.querySelector('pre')!;
+    const space = event.key === ' ';
+    if (space && document.activeElement === closeButton) return; // presses the button
+    const page = code.clientHeight;
+    const delta = space
+      ? event.shiftKey ? -page : page
+      : {
+          ArrowDown: ARROW,
+          ArrowUp: -ARROW,
+          PageDown: page,
+          PageUp: -page,
+          Home: -code.scrollHeight,
+          End: code.scrollHeight,
+        }[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    code.scrollBy({ top: delta });
+  }
+
+  addEventListener('keydown', (event) => {
+    if (modal.inert) return;
+    if (event.key === 'Escape') close();
+    if (event.key !== 'Tab') {
+      scrollCode(event);
+      return;
+    }
+    // Tab goes round inside the dialog.
+    const stops = [...modal.querySelectorAll<HTMLElement>('button, pre, a')];
+    const at = stops.indexOf(document.activeElement as HTMLElement);
+    const next = event.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at + 1) % stops.length;
+    event.preventDefault();
+    stops[next].focus();
+  });
+</script>
+
+<style>
+  /* Above the header (10), below the cursor (20). */
+  .code-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    display: grid;
+    place-items: center;
+    padding: var(--page-inset-fluid);
+    background: color-mix(in srgb, var(--dark-bg) 80%, transparent);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--read-duration),
+      visibility 0s var(--read-duration);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .code-modal:not([inert]) {
+    opacity: 1;
+    /* At once: a hidden button cannot take the focus. */
+    visibility: visible;
+    transition: opacity var(--read-duration);
+  }
+
+  /* The page behind does not scroll, and keeps its width. */
+  :global(html:has(.code-modal:not([inert]))) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: min(100%, var(--section-text-col));
+    max-width: 100%;
+    max-height: calc(100svh - 2 * var(--page-inset-fluid));
+    padding: var(--space-6);
+    border: 1px solid var(--dark-dim);
+    background: var(--dark-bg);
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-height: 0;
+  }
+
+  button {
+    position: relative;
+    align-self: end;
+    border: 0;
+    background: none;
+    color: var(--project-label);
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  /* Without the custom cursor. With it, Cursor.astro sets the hover colour. */
+  :global(html:not([data-cursor-active])) button:hover {
+    color: var(--project-accent);
+  }
+
+  /* Clickable wherever the cursor dot touches the label, not only under its centre. */
+  button::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--cursor-size) / -2);
+  }
+</style>

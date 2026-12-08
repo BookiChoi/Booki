@@ -48,7 +48,8 @@
       copy.style.top = `${rect.top}px`;
       copy.style.width = `${rect.width}px`;
 
-      const hit = active && touchesInk(x - rect.left, y - rect.top);
+      const hit =
+        active && touchesInk(x - rect.left, y - rect.top) && !element.closest('[inert]');
       element.toggleAttribute('data-cursor-over', hit);
       over ||= hit;
       overTitle ||= hit && element.dataset.cursorTarget === 'title';
@@ -93,6 +94,12 @@
   if (matchMedia('(pointer: fine)').matches) {
     document.fonts.ready.then(measure);
     window.addEventListener('resize', measure);
+
+    // The code dialog opens or closes under a still mouse.
+    new MutationObserver(schedule).observe(document.body, {
+      subtree: true,
+      attributeFilter: ['inert'],
+    });
 
     // A target can change its text: ( READ ) <-> ( CLOSE ).
     for (const target of targets) {
