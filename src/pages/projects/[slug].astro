@@ -45,6 +45,40 @@ const [description] = result.replaceAll('**', '').trim().match(/^[\s\S]*?[.?!](?
     { rootMargin: '0px 0px -50% 0px' },
   ).observe(document.querySelector('.sections')!);
 
+  // ( READ ) opens and closes the detail of its section.
+  for (const button of document.querySelectorAll<HTMLButtonElement>('section button[aria-expanded]')) {
+    button.addEventListener('click', () => {
+      const open = button.ariaExpanded !== 'true';
+      button.ariaExpanded = String(open);
+      button.textContent = open ? '( Close )' : '( Read )';
+    });
+  }
+
+  // Dev only: a section has to fit one screen, also with its detail open. The figure always fits.
+  if (import.meta.env.DEV) {
+    const check = () => {
+      if (matchMedia('(width < 1024px)').matches) return;
+      document.querySelectorAll<HTMLElement>('.sections > section').forEach((section, index) => {
+        const text = section.querySelector<HTMLElement>('.text')!;
+        const detail = section.querySelector<HTMLElement>('.detail');
+        const hidden = detail ? detail.firstElementChild!.scrollHeight - detail.offsetHeight : 0;
+        const height =
+          text.offsetHeight + hidden + parseFloat(getComputedStyle(section).paddingBottom);
+        if (height <= innerHeight) return;
+        const title = section.querySelector('h2')!.textContent;
+        console.warn(
+          `Section ${index + 1} "${title}" needs ${Math.ceil(height)}px with its detail open, but the window is ${innerHeight}px high. Shorten the text.`,
+        );
+      });
+    };
+    let timer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(check, 300);
+    });
+    document.fonts.ready.then(check);
+  }
+
   // One wheel or trackpad gesture moves one screen. The CSS snap alone lets a fast fling pass
   // over sections, so the wheel is taken over: the first input above a threshold goes to the next
   // screen, and wheel input is then ignored for a fixed time. A trackpad keeps sending smaller
@@ -54,6 +88,8 @@ const [description] = result.replaceAll('**', '').trim().match(/^[\s\S]*?[.?!](?
   // page first. The scroll stops at its edge, also in the middle of a fling, and only a new
   // gesture goes on to the next screen. The browser cannot do this part: once it scrolls by
   // itself, the rest of the gesture cannot be stopped at the edge.
+  // Every wheel event with a vertical part is taken, also a mostly sideways one: a single event left to
+  // the browser interrupts the move, and the CSS snap then pulls the page back to the screen before.
   // Keys do the same around a tall section. Other keys, the scrollbar and touch keep the CSS snap.
   // Same condition as the snap below.
   const paged = matchMedia('(width >= 1024px) and (prefers-reduced-motion: no-preference)');
@@ -64,6 +100,7 @@ const [description] = result.replaceAll('**', '').trim().match(/^[\s\S]*?[.?!](?
   const LEAST = 4; // px, a smaller delta does not start a move
   const RISE = 1.3; // a delta this many times the two before it is a new push, not inertia
   const PUSH = 12; // px, and at least this large: a slow scroll jitters by a few px
+  const TRAVEL = 16; // px, a gesture of small deltas is a new one once it went this far
   const PAUSE = 200; // ms without wheel input: whatever comes next is a new gesture
   const WATCH = 1000; // ms: a move that has not scrolled the page by then hands over to the browser
   const GLIDE = 50; // ms, how closely the page follows the wheel inside a tall section
@@ -75,9 +112,12 @@ const [description] = result.replaceAll('**', '').trim().match(/^[\s\S]*?[.?!](?
   let lastSize = 0; // |deltaY| of the event before
   let earlierSize = 0; // and of the one before that: a slow scroll jitters
   let coasting = false; // the deltas since the last move are its inertia
+  let travel: number | undefined; // px since the gesture began, if it began after the lock
   let native = false; // the takeover failed once: the browser scrolls, with the CSS snap
   let glideFrame = 0; // not 0 while the page glides to `goal`
   let goal = 0;
+  let scrolledAt = 0; // time of the last scroll event
+  let move: { screen: HTMLElement; direction: number } | undefined; // the last move to a screen
 
   /** First and last scroll position of a screen. The same one when it fits the window. */
   function rangeOf(screen: HTMLElement) {
@@ -106,6 +146,7 @@ const [description] = result.replaceAll('**', '').trim().match(/^[\s\S]*?[.?!](?
     const { start, end } = rangeOf(screen);
     const position = glideFrame ? goal : scrollY;
     if (end === start || (delta > 0 ? end - position : position - start) < 1) return false;
+    move = undefined;
     goal = Math.min(Math.max(position + delta, start), end);
     if (goal === start || goal === end) {
       coasting = true;
@@ -132,28 +173,61 @@ const [description] = result.replaceAll('**', '').trim().match(/^[\s\S]*?[.?!](?
     const target = Math.min(Math.max(from + direction, 0), screens.length - 1);
     coasting = true;
     lockedUntil = performance.now() + LOCK;
+    move = undefined;
     if (target === from) return;
     stopGlide();
-    const before = scrollY;
-    // Going up, a tall section shows its end first.
-    const { start, end } = rangeOf(screens[target]);
-    scrollTo({ top: direction > 0 ? start : end, behavior: 'smooth' });
-    // Never a dead wheel: if the page did not move, stop taking the wheel over.
+    move = { screen: screens[target], direction };
+    if (!scrollToMove()) return;
+    // Never a dead wheel: if the page did not scroll at all, stop taking the wheel over.
+    const startedAt = performance.now();
     setTimeout(() => {
-      if (Math.abs(scrollY - before) < 1) native = true;
+      if (scrolledAt < startedAt) native = true;
     }, WATCH);
   }
+
+  /** Scroll to the screen of the last move. False if the page is there already. */
+  function scrollToMove() {
+    if (!move) return false;
+    // Going up, a tall section shows its end first.
+    const { start, end } = rangeOf(move.screen);
+    const top = move.direction > 0 ? start : end;
+    if (Math.abs(top - scrollY) < 1) return false;
+    scrollTo({ top, behavior: 'smooth' });
+    return true;
+  }
+
+  addEventListener('scroll', () => (scrolledAt = performance.now()), { passive: true });
+
+  // A detail that opens or closes during a move shifts the screens below it: follow the target.
+  const resized = new ResizeObserver(() => {
+    if (paged.matches && performance.now() < lockedUntil) scrollToMove();
+  });
+  for (const screen of screens) resized.observe(screen);
 
   addEventListener(
     'wheel',
     (event) => {
       if (native || main.inert || !paged.matches || event.ctrlKey) return;
-      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      event.preventDefault();
+      if (!event.cancelable) return; // the browser has this gesture already: do not scroll against it
       const now = performance.now();
+      const paused = now - lastInput > PAUSE;
+      // Purely sideways, and not part of a vertical gesture: the browser's swipe to go back.
+      if (event.deltaY === 0 && event.deltaX !== 0 && paused && now >= lockedUntil) return;
+      event.preventDefault();
+      // A gesture that starts after the lock and a pause is new as a whole, also when its first event
+      // is too small to count. Not before it went some way: lifting the fingers can send a few px back.
+      if (now < lockedUntil) travel = undefined;
+      else if (paused) travel = 0;
+      if (travel !== undefined) {
+        travel += event.deltaY;
+        if (Math.abs(travel) >= TRAVEL) coasting = false;
+      }
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) {
+        lastInput = now; // still the same gesture
+        return;
+      }
       const size = Math.abs(event.deltaY);
-      const fresh =
-        now - lastInput > PAUSE || (size >= PUSH && size > Math.max(lastSize, earlierSize) * RISE);
+      const fresh = paused || (size >= PUSH && size > Math.max(lastSize, earlierSize) * RISE);
       const reversed = event.deltaY * lastDelta < 0; // inertia never turns around
       lastInput = now;
       lastDelta = event.deltaY;

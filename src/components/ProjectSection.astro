@@ -1,5 +1,7 @@
 ---
 // <Section> in the project MDX files: text on the left, figure on the right.
+// No <script> here: the build can inline it once per section, and ( READ ) would then toggle several
+// times per click. The script for all sections is in src/pages/projects/[slug].astro.
 import type { Snippet } from '../lib/snippet';
 import CodeSnippet from './CodeSnippet.astro';
 import Figure from './Figure.astro';
@@ -77,41 +79,6 @@ const detailId = `read-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     <Figure name={figure} caption={caption} />
   </div>
 </section>
-
-<script>
-  for (const button of document.querySelectorAll<HTMLButtonElement>('section button[aria-expanded]')) {
-    button.addEventListener('click', () => {
-      const open = button.ariaExpanded !== 'true';
-      button.ariaExpanded = String(open);
-      button.textContent = open ? '( Close )' : '( Read )';
-    });
-  }
-
-  // Dev only: a section has to fit one screen, also with its detail open. The figure always fits.
-  if (import.meta.env.DEV) {
-    const check = () => {
-      if (matchMedia('(width < 1024px)').matches) return;
-      document.querySelectorAll<HTMLElement>('.sections > section').forEach((section, index) => {
-        const text = section.querySelector<HTMLElement>('.text')!;
-        const detail = section.querySelector<HTMLElement>('.detail');
-        const hidden = detail ? detail.firstElementChild!.scrollHeight - detail.offsetHeight : 0;
-        const height =
-          text.offsetHeight + hidden + parseFloat(getComputedStyle(section).paddingBottom);
-        if (height <= innerHeight) return;
-        const title = section.querySelector('h2')!.textContent;
-        console.warn(
-          `Section ${index + 1} "${title}" needs ${Math.ceil(height)}px with its detail open, but the window is ${innerHeight}px high. Shorten the text.`,
-        );
-      });
-    };
-    let timer = 0;
-    window.addEventListener('resize', () => {
-      clearTimeout(timer);
-      timer = window.setTimeout(check, 300);
-    });
-    document.fonts.ready.then(check);
-  }
-</script>
 
 <style>
   /* 1 -> 001 */
