@@ -10,15 +10,34 @@ interface Props {
 }
 
 const { snippet } = Astro.props;
-// Our own lines, not from the file, are Python comments: the source, and a mark where lines were
-// left out, indented like the code after it.
-const note = (code: string) => ({ language: 'python' as const, code });
-const blocks = [
-  note(`# ${sourceOf(snippet)}`),
-  ...snippet.parts.flatMap((part, index) =>
-    index === 0 ? [part] : [note(`${part.code.match(/^ */)![0]}# ...`), part],
-  ),
-];
+const { parts } = snippet;
+
+// Most snippets come from inside a function, so the original is indented. The indentation that all
+// parts share is taken off for display only: the data files keep the code as it is in the repo.
+const indentOf = (line: string) => line.match(/^ */)![0].length;
+const codeLines = parts.flatMap(({ code }) => code.split('\n')).filter((line) => line.trim());
+const indent = Math.min(...codeLines.map(indentOf));
+const dedent = (code: string) =>
+  code
+    .split('\n')
+    .map((line) => line.slice(indent))
+    .join('\n');
+
+// Our own lines, not from the file, are comments in the language of the code after them: the source,
+// and a mark where lines were left out.
+const COMMENT = { python: '#', sql: '--' };
+const source = `${sourceOf(snippet)}${indent > 0 ? ' (indented in the original)' : ''}`;
+const blocks = parts.flatMap(({ language, code }, index) => {
+  const text = dedent(code);
+  const note =
+    index === 0
+      ? `${COMMENT[language]} ${source}`
+      : `${' '.repeat(indentOf(text))}${COMMENT[language]} ...`;
+  return [
+    { language, code: note },
+    { language, code: text },
+  ];
+});
 ---
 
 <template data-code>

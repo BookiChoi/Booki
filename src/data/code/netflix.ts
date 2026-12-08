@@ -1,7 +1,7 @@
 import type { Snippet } from '../../lib/snippet';
 
 // Copied line by line from BookiChoi/BA-Portfolio at the commit in src/lib/snippet.ts. Never edit
-// the code. Between two parts, the page shows "# ...". Keys: the `figure` of the section.
+// the code. Between two parts, the page shows a "..." comment. Keys: the `figure` of the section.
 const snippets: Record<string, Snippet> = {
   // 001
   overlay: {
