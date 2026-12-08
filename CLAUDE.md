@@ -47,7 +47,7 @@ Exists now:
 - `src/lib/canvas/`: shared canvas runtime: `figure.ts` (what a figure defines), `runtime.ts` (loop, visibility, size, the pointer for figures with `pointer: true`), `easing.ts`, `grid.ts` (grid lines that fade at the edges), `label.ts` (label tokens and the HUD readout, used by the Netflix, Airbnb and Online Retail figures)
 - `src/figures/`: one file per figure, found by file name, no registration. `demo.ts` is an example, not site content.
 - `src/data/`: verified numbers for the figures, one file per project (`yellow-cap.ts`, `netflix.ts`, `airbnb.ts`, `online-retail.ts`). Figures import their data from here and add no other number.
-- `src/data/code/<slug>.ts`: the snippets behind `( CODE )`, keyed by the `figure` of the section, copied verbatim from BA-Portfolio. `src/lib/snippet.ts` has their type, the commit they come from and the GitHub links
+- `src/data/code/<slug>.ts`: the snippets behind `( CODE )`, keyed by the `figure` of the section, copied verbatim from BA-Portfolio. `src/lib/snippet.ts` has their type, the commit they come from and the GitHub links; `src/lib/code-theme.ts` the code colours
 - `src/pages/dev/[page].astro`: `/dev/figures` shows every figure in every project colour. Dev server only; not in the build.
 - `src/lib/ink-mask.ts`: hit test between the cursor dot and the actual letter shapes
 - `src/styles/tokens.css`: the tokens the site uses, and the source of truth. Copied from `docs/design/tokens.css`, which stays as the original draft.
@@ -78,7 +78,7 @@ Exists now:
 - Styling: Astro scoped `<style>` in components + global design tokens as CSS custom properties. No Tailwind, no CSS-in-JS.
 - Content: Astro Content Collections + MDX (`@astrojs/mdx`), one entry per project.
 - Animations: Canvas 2D, written by hand. **No animation or chart libraries** (no GSAP, D3, Three.js, Chart.js, etc.).
-- Fonts: **ES Allianz only**, self-hosted in `public/fonts/` (the site loads only the woff2 files; the `@font-face` rules are in `Layout.astro`, with `import.meta.env.BASE_URL` in the URLs), licensed for web use. Files we have: Regular (400), Italic, ExtraBold (800), ExtraBold Italic. Figma also uses Book and Medium, which we don't have: for now both map to Regular 400 via `--weight-book` / `--weight-medium`, with `font-synthesis: none`. If the files arrive, only those two tokens change. The Control Upright / Andale Mono labels in Figma are dropped.
+- Fonts: **ES Allianz only** (one exception: `--font-code`, a system monospace stack without font files, used only for the code in the `( CODE )` dialog), self-hosted in `public/fonts/` (the site loads only the woff2 files; the `@font-face` rules are in `Layout.astro`, with `import.meta.env.BASE_URL` in the URLs), licensed for web use. Files we have: Regular (400), Italic, ExtraBold (800), ExtraBold Italic. Figma also uses Book and Medium, which we don't have: for now both map to Regular 400 via `--weight-book` / `--weight-medium`, with `font-synthesis: none`. If the files arrive, only those two tokens change. The Control Upright / Andale Mono labels in Figma are dropped.
 - Hosting: GitHub Pages, deployed by GitHub Actions on push to `main` (see Deploy).
 
 ## Deploy
@@ -152,7 +152,7 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 
 ## Project detail page
 
-- Tools line: `tools` in the frontmatter, bottom left of the hero in label size. Only tools the analysis repo really uses.
+- Tools line: `tools` in the frontmatter, bottom left of the hero in label size. Only tools the analysis itself uses, not those of the validation alone.
 - Hero: title from `heroTitle` in the frontmatter (with `\n` for a line break), or `title` if it is not set; index from `order`. No category label (owner). No entrance animation.
 - The page snaps like the landing: the hero and each section are one full screen (CSS `scroll-snap-type: y mandatory` with `scroll-snap-stop: always` in `[slug].astro`). One wheel or trackpad gesture moves exactly one screen: a wheel guard in the same file moves one screen on the first wheel input above a small threshold, ignores wheel input for 700ms, and after that ignores the decaying deltas of trackpad inertia until a delta rises again; if a move does not scroll the page within 1s, the guard turns itself off and the CSS snap takes over. A section taller than the window (`( READ )` open in a low window) scrolls inside first, by wheel, trackpad and keys: the scroll stops at its bottom (or top, going up), also in the middle of a fling, and only a new gesture goes to the next screen. Going up into such a section shows its end first. No snap and no guard below 1024px or with reduced motion. Text and figure scroll together; no pinning, no scroll-scrubbing.
 - **Content rule: a section must fit one screen, also with `( READ )` open.** Result: 1–3 sentences. `<Read>`: 2–3 short paragraphs, then one `<Pull>` and one `<Credit>`. The dev server warns in the browser console when a section is taller than the window. Check 1440×760 and 1920×960 (a real browser window), 1440×900 and 1920×1080. In a low window (under 800px high or flatter than 16:9) the figure gets smaller and the `--section-*` spacing tighter (media query in `tokens.css`); the text size stays.
@@ -180,6 +180,7 @@ Spec: `docs/design/design.md` §5. Use token names, not hex values.
 - `( READ )` is a button, not a link: it opens the `<Read>` text below the result and becomes `( CLOSE )` (`--read-duration`, instant with reduced motion). The figure does not move while text and figure are side by side. No `<Read>`, no label.
 - `( CODE )` opens a dialog with the code that computed the result of that section: one plain sentence, one snippet, and a link to those lines on GitHub.
   - Snippets are verbatim, at most about 25 lines. Only whole lines may be left out, marked `# ...`. The first line shown is our comment with file and lines. Never invent or edit code. The sentence says only what the lines shown do.
+  - Coloured at build time with Astro's `<Code>` (Shiki, no client JS) and a theme of our tokens: comments and docstrings `--text-dim`, strings and numbers `--project-accent`, keywords `--text-strong` in Extrabold, the rest `--text-body`. Each part has its language, `python` or `sql`. Lines never wrap; long ones scroll sideways.
   - Links go to the pinned commit, not to `main`, so the line numbers stay right. When the commit changes, copy every snippet again.
   - A section without one computing snippet (a question, advice, limits) has no entry and no `( CODE )`.
   - Esc, `( CLOSE )` or a click outside closes it. The focus stays inside and goes back to the button. The page behind is `inert` and does not scroll. Fades with `--read-duration`, instant with reduced motion.

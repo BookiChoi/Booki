@@ -80,6 +80,8 @@
   /* ---------- Typography ---------- */
   --font-sans: "ES Allianz", "Helvetica Neue", Arial, sans-serif;
   --font-label: var(--font-sans);  /* small labels inside figures; font not decided yet */
+  /* Code in the ( CODE ) dialog only: the font of the system, no files (owner). */
+  --font-code: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
   --weight-book: 400;      /* Figma "Book"; no file, falls back to Regular */
   --weight-regular: 400;

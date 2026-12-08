@@ -62,6 +62,7 @@ figure 내부(그리드 8% white, dim 40% white)는 Figma에 없어서 animation
 | `--size-lede`, `--size-body` | 23px / lh 25px | 섹션 결과, `<Read>` 글 | Book | -6% | Figma는 한 크기. 사용자 결정으로 28px(자간 -1%, 행간 1.35) / 19px(자간 0, 행간 1.6) |
 | `--text-label` | 12px | 네비/카테고리/READ | Regular | +2%, uppercase | 그대로 |
 
+- 예외: `( CODE )` 모달의 코드만 시스템 고정폭 글꼴(`--font-code`). 글꼴 파일은 없음 (사용자 결정).
 - 자간은 px → em으로 변환 (전부 -6% 근처라 일관됨).
 - span 단위 수동 커닝(NETFLIX, Booki)은 무시하고 폰트 기본 커닝 사용.
 - 디스플레이 크기는 `vw` 비례 + `clamp`. 디테일 hero의 제목, 인덱스, 좌우 여백(`--page-inset-fluid`)은 최소 크기 없이 1920 비율로 줄어듦 (사용자 결정). 12px 라벨은 줄이지 않고, 1024px 미만에서만 제목 아래 가운데로 옮김 (겹침 방지, 사용자 결정).
@@ -70,14 +71,14 @@ figure 내부(그리드 8% white, dim 40% white)는 Figma에 없어서 animation
 
 - **좌우 대칭**으로 정리 (Figma 좌 50 / 우 33은 대략 배치였음, 사용자 확인). 콘텐츠 인셋 양쪽 48px(`--page-inset` = `--space-7`, 50에서 반올림), 상단 크롬(▲ 로고, `( ABOUT )`) 인셋 양쪽 24px(`--chrome-inset`, 23/33에서 정리). 로고 27px.
 - hero: 인덱스 좌측 세로 중앙, 제목 정중앙. 카테고리 라벨 없음 (사용자 결정). 제목은 NETFLIX, AIRBNB, THE YELLOW / CAP, ONLINE / RETAIL (668, 673은 프레임을 못 읽어 사용자 확인으로 정함). 등장 애니메이션 없음.
-- hero 도구 줄: 왼쪽 아래, 인덱스와 왼쪽을 맞춤(`--page-inset-fluid`), 아래 여백 `--chrome-inset`, 라벨 스타일, 쉼표로 이어 씀. 분석에 실제로 쓴 도구만 (사용자 결정, Figma에 없음. 위치는 구현하며 정함).
+- hero 도구 줄: 왼쪽 아래, 인덱스와 왼쪽을 맞춤(`--page-inset-fluid`), 아래 여백 `--chrome-inset`, 라벨 스타일, 쉼표로 이어 씀. 본 분석에 실제로 쓴 도구만, 검증에만 쓴 것은 제외 (사용자 결정, Figma에 없음. 위치는 구현하며 정함).
 - About: 왼쪽 정렬, 첫 줄 대문자 윗변 y302(`--about-top`), 글 너비 약 1280px(`--about-measure`), 줄 간격 107px(`--leading-about`). 전부 스틸에서 측정. 문단 사이 한 줄, 글 아래 160px은 Figma에 없어 정한 값. 자간은 -3%(`--tracking-about`, 사용자 결정, Figma는 -6%). 좁은 창에서는 최소 크기 없이 1920 비율로 줄어듦 (사용자 결정).
 - About 헤더: 로고와 같은 줄 오른쪽에 `( EMAIL )` `( LINKEDIN )` `( GITHUB )` `( RESUME )` `( PROJECTS )`. 다른 헤더 링크와 같은 스타일, 간격 `--space-5`. 로고 옆에 다 들어가지 않으면(약 510px 이하) 오른쪽 정렬로 아래 줄에 이어지고, 본문은 그 아래에서 시작. 그보다 넓으면 본문은 Figma 위치(`--about-top`) 그대로. 메일과 `( PROJECTS )`를 뺀 나머지는 새 탭에서 열림. 이력서 파일은 `public/resume.pdf` (사용자 결정, Figma에 없음).
 - About 오른쪽 칸: `( TIMELINE )`과 `( SKILLS )`. 본문은 왼쪽 약 70%(`--about-measure` 그대로), 오른쪽 칸은 25%(`--about-side-col`), 윗변은 본문 첫 줄의 대문자 윗변과 같음. 라벨 크기(`--text-label`), 제목은 Extrabold, 항목은 Regular이고 쉼표로 이어 씀. 연도 칸 `--about-years-col`. 본문이 스크롤되는 동안 제자리에 고정(sticky)되고 헤더 밑으로 들어가지 않음. 창이 낮아 다 들어가지 않으면 고정하지 않음. 1024px 미만에서는 고정 없이 본문 아래로 내려감 (사용자 결정, Figma에 없음).
 - 섹션 구현: 번호와 제목 사이, 본문 위치는 토큰(`--section-*`). 텍스트 컬럼은 좁은 창에서 줄어들고(최소 288px), 1920보다 넓은 창에서는 전체를 1920 너비로 가운데 둠. 1024px 미만에서는 글 아래에 figure.
 - 섹션 글자 위계 (사용자 결정, Figma와 다름. 차분하고 여백이 있게): 번호 `001` `--text-dim`(같은 줄 오른쪽 끝에 `( READ )`), 아래 24px → 두 톤 제목(`title`은 `--text-strong`, `titleRest`는 `--text-title-rest`, 항상 새 줄), 아래 32px → 결과 `--text-lede`, 아래 40px → `<Read>` 글 `--text-body`(결과보다 밝음, 문단 간격 1em, 최대 34em) → `<Pull>` 펀치라인 한 줄(32px, Extrabold, `--text-strong`, 위 40px) → `<Credit>` 출처 한 줄(12px, `--text-dim`, 위 24px). 굵은 강조는 Extrabold, `--text-strong`, 섹션당 1~3개. 캡션은 `Fig. 0X 제목.`만 `--text-strong`, 나머지는 `--text-dim`, 행간 1.5, 최대 34em.
 - `( READ )`: 링크가 아니라 펼치기 버튼 (사용자 결정). 처음에는 결과만 보이고, 번호와 같은 줄, 텍스트 컬럼 오른쪽 끝에 있음. 누르면 결과 아래에 자세한 글이 열리며 라벨이 그 자리에서 `( CLOSE )`로 바뀜. `--read-duration`(400ms), reduced-motion이면 즉시. 자세한 글이 없는 섹션은 라벨도 없음.
-- `( CODE )`: `( READ )` 왼쪽에 같은 스타일과 같은 커서 규칙, 간격 `--space-5`. 누르면 그 섹션의 결과를 계산한 코드가 모달로 열림: 한 문장 설명(`--size-lede`) → 코드(`--size-eyebrow`, `--text-body`, 파일:줄 주석과 `# ...`는 `--text-dim`) → GitHub 링크(`--size-caption`, 밑줄). 패널은 검정 배경에 1px `--dark-dim` 테두리, 뒤 페이지는 검정 80%로 덮음. Esc, `( CLOSE )`, 바깥 클릭으로 닫힘. `--read-duration`으로 페이드, reduced-motion이면 즉시. 긴 코드는 모달 안에서 스크롤. 계산 코드가 없는 섹션에는 라벨도 없음 (사용자 결정, Figma에 없음).
+- `( CODE )`: `( READ )` 왼쪽에 같은 스타일과 같은 커서 규칙, 간격 `--space-5`. 누르면 그 섹션의 결과를 계산한 코드가 모달로 열림: 한 문장 설명(`--size-lede`) → 코드(`--size-eyebrow`, 글꼴 `--font-code`. 주석과 docstring은 `--text-dim`, 문자열과 숫자는 `--project-accent`, 키워드는 `--text-strong` Extrabold, 나머지는 `--text-body`. 줄바꿈 없이 긴 줄은 가로 스크롤) → GitHub 링크(`--size-caption`, 밑줄). 패널은 검정 배경에 1px `--dark-dim` 테두리, 뒤 페이지는 검정 80%로 덮음. Esc, `( CLOSE )`, 바깥 클릭으로 닫힘. `--read-duration`으로 페이드, reduced-motion이면 즉시. 긴 코드는 모달 안에서 스크롤. 계산 코드가 없는 섹션에는 라벨도 없음 (사용자 결정, Figma에 없음).
 - 섹션 (Figma 수치): 텍스트 컬럼 486px, 번호 y78 → 제목 y132 → 본문 y285 → READ y401. 글자 위계를 바꾼 뒤로 번호 아래의 위치는 Figma와 다름. figure는 대략 배치라 수치 대신 텍스트 컬럼 오른쪽 나머지 영역 전체를 씀: 위는 번호 높이(y78), 아래는 캡션까지, 오른쪽은 페이지 인셋. 고정 비율 없이 창 높이에 따라 커지고, 그림은 영역의 끝에서 끝까지 그려 캡션과 왼쪽을 맞춤 (사용자 결정). 쌓인 레이아웃(1024px 미만)에서만 16:9.
 - 간격 스케일: 4px 기반 `--space-1..11` (4–160). Radius 없음, 그림자 없음.
 - 브레이크포인트: 모바일 디자인 없음. 섹션 세로 스택 전환점 1024px 제안.

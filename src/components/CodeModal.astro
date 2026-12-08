@@ -54,7 +54,7 @@
   /** Scroll keys move the code, wherever the focus is. Left alone, they scroll the page behind. */
   function scrollCode(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const code = content.querySelector('pre')!;
+    const code = content.querySelector('.code')!;
     const space = event.key === ' ';
     if (space && document.activeElement === closeButton) return; // presses the button
     const page = code.clientHeight;
@@ -81,7 +81,7 @@
       return;
     }
     // Tab goes round inside the dialog.
-    const stops = [...modal.querySelectorAll<HTMLElement>('button, pre, a')];
+    const stops = [...modal.querySelectorAll<HTMLElement>('button, .code, a')];
     const at = stops.indexOf(document.activeElement as HTMLElement);
     const next = event.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at + 1) % stops.length;
     event.preventDefault();

@@ -13,7 +13,7 @@ const projects = defineCollection({
       /** Position in the list, and the index on the detail hero (1 -> "01"). */
       order: z.number().int().positive(),
       category: z.string(),
-      /** Small line on the detail hero. Only what the analysis repo really uses. */
+      /** Small line on the detail hero. Only what the analysis itself uses, not the validation alone. */
       tools: z.array(z.string()),
       /** Link preview of the detail page. Its image is public/og/<slug>.png. */
       share: z.object({ title: z.string(), description: z.string() }),

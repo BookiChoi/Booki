@@ -1,6 +1,8 @@
 ---
 // What ( CODE ) shows for one section. It waits in a <template>; CodeModal.astro copies it into the
 // dialog.
+import { Code } from 'astro:components';
+import { codeTheme, codeTransformer } from '../lib/code-theme';
 import { githubUrl, sourceOf, type Snippet } from '../lib/snippet';
 
 interface Props {
@@ -8,14 +10,26 @@ interface Props {
 }
 
 const { snippet } = Astro.props;
-const lines = [`# ${sourceOf(snippet)}`, ...snippet.code.split('\n')];
-// Our own lines, not from the file: the source and the marks where lines were left out.
-const isNote = (line: string, index: number) => index === 0 || line.trim() === '# ...';
+// Our own lines, not from the file, are Python comments: the source, and a mark where lines were
+// left out, indented like the code after it.
+const note = (code: string) => ({ language: 'python' as const, code });
+const blocks = [
+  note(`# ${sourceOf(snippet)}`),
+  ...snippet.parts.flatMap((part, index) =>
+    index === 0 ? [part] : [note(`${part.code.match(/^ */)![0]}# ...`), part],
+  ),
+];
 ---
 
 <template data-code>
   <p id="code-about">{snippet.about}</p>
-  <pre tabindex="0" role="region" aria-label="Code"><code>{lines.map((line, index) => <Fragment>{index > 0 && '\n'}{isNote(line, index) ? <span>{line}</span> : line}</Fragment>)}</code></pre>
+  <div class="code" tabindex="0" role="region" aria-label="Code">
+    {
+      blocks.map(({ language, code }) => (
+        <Code code={code} lang={language} theme={codeTheme} transformers={[codeTransformer]} />
+      ))
+    }
+  </div>
   <a href={githubUrl(snippet)} target="_blank" rel="noopener">View the full analysis on GitHub</a>
 </template>
 
@@ -29,22 +43,29 @@ const isNote = (line: string, index: number) => index === 0 || line.trim() === '
   }
 
   /* Long lines scroll sideways: the code is never wrapped. */
-  pre {
+  .code {
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    color: var(--text-body);
     font-size: var(--size-eyebrow);
     letter-spacing: var(--tracking-body);
     line-height: var(--leading-caption);
   }
 
-  code {
-    font-family: var(--font-sans);
+  /* One <pre> per block. Shiki makes each one scroll by itself; here they scroll together. */
+  .code :global(pre) {
+    width: max-content;
+    overflow: visible !important;
+    white-space: pre;
   }
 
-  span {
-    color: var(--text-dim);
+  .code :global(code) {
+    font-family: var(--font-code);
+  }
+
+  /* Keywords: the theme can only say "bold". */
+  .code :global(span[style*='font-weight']) {
+    font-weight: var(--weight-extrabold) !important;
   }
 
   a {
